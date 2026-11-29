@@ -109,6 +109,17 @@ CREATE TABLE IF NOT EXISTS offers (
     CONSTRAINT fk_offer_type FOREIGN KEY (type_id) REFERENCES offer_types(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- ---------- Offres favorites des étudiants ----------
+CREATE TABLE IF NOT EXISTS offer_favorites (
+    user_id    INT UNSIGNED NOT NULL,
+    offer_id   INT UNSIGNED NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, offer_id),
+    KEY idx_offer_favorites_offer (offer_id),
+    CONSTRAINT fk_offer_favorites_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_offer_favorites_offer FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Données de démonstration : types et offres CareerPulse.
 INSERT IGNORE INTO offer_types (name, description) VALUES
 ('Stage', 'Stages de fin d’études, d’été et projets de pré-embauche.'),

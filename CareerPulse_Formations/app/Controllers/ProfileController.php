@@ -10,6 +10,7 @@ final class ProfileController extends DatabaseController
 {
     use UserQueries;
     use CatalogQueries;
+    use OfferQueries;
 
     public function index(): void
     {
@@ -64,6 +65,7 @@ final class ProfileController extends DatabaseController
             'user' => $user,
             'errors' => $errors,
             'enrolledCourses' => $this->fetchEnrolledCourses($userId),
+            'favoriteOffers' => $this->fetchFavoriteOffers($userId),
         ]);
     }
 

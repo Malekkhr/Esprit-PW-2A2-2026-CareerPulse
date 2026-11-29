@@ -1,12 +1,26 @@
 <main class="cp-section cp-offers-page">
     <div class="cp-container">
         <?php if ($selectedOffer !== null): ?>
-            <a class="cp-text-link" href="<?= e(route('offers')) ?>">← Retour aux offres</a>
+            <a class="cp-text-link" href="<?= e(route($favoritesOnly ? 'offers/favorites' : 'offers')) ?>">← <?= $favoritesOnly ? 'Retour à mes favoris' : 'Retour aux offres' ?></a>
             <article class="cp-panel cp-offer-detail">
                 <div class="cp-offer-tags"><span class="cp-offer-type"><?= e($selectedOffer->getTypeName()) ?></span><span class="cp-offer-mode"><?= e($selectedOffer->getWorkMode()) ?></span></div>
                 <h1><?= e($selectedOffer->getTitle()) ?></h1>
                 <p class="cp-offer-company"><?= e($selectedOffer->getCompany()) ?> · <?= e($selectedOffer->getLocation()) ?></p>
                 <p class="cp-muted">Date limite : <?= e($selectedOffer->getDeadline() ?: 'Non précisée') ?></p>
+                <?php if (!empty($isStudent)): ?>
+                    <?php $isFavorite = in_array($selectedOffer->getId(), $favoriteIds, true); ?>
+                    <form method="post" action="<?= e(route($favoritesOnly ? 'offers/favorites' : 'offers')) ?>" class="cp-favorite-form">
+                        <?= csrf_input() ?><input type="hidden" name="offer_id" value="<?= (int) $selectedOffer->getId() ?>">
+                        <input type="hidden" name="favorite_action" value="<?= $isFavorite ? 'remove' : 'add' ?>">
+                        <input type="hidden" name="return_action" value="<?= $favoritesOnly ? 'offers/favorites' : 'offers' ?>">
+                        <?php if (!$favoritesOnly): ?><input type="hidden" name="return_id" value="<?= (int) $selectedOffer->getId() ?>"><?php endif; ?>
+                        <button class="cp-btn cp-btn--outline" type="submit"><?= $isFavorite ? '♥ Retirer des favoris' : '♡ Ajouter aux favoris' ?></button>
+                    </form>
+                <?php elseif (!empty($isAuthenticated)): ?>
+                    <span class="cp-muted">Les favoris sont réservés aux étudiants.</span>
+                <?php else: ?>
+                    <a class="cp-btn cp-btn--outline" href="<?= e(route('login')) ?>">Connectez-vous pour enregistrer cette offre</a>
+                <?php endif; ?>
                 <hr>
                 <h2>Description</h2>
                 <p><?= nl2br(e($selectedOffer->getDescription())) ?></p>
@@ -16,8 +30,9 @@
         <?php else: ?>
             <header class="cp-page-heading cp-offers-heading">
                 <p class="cp-eyebrow">CARRIÈRE &amp; OPPORTUNITÉS</p>
-                <h1>Offres de stage et d’emploi</h1>
-                <p class="cp-muted">Consultez les opportunités publiées par les entreprises et filtrez-les par type ou mode de travail.</p>
+                <h1><?= !empty($favoritesOnly) ? 'Mes offres favorites' : 'Offres de stage et d’emploi' ?></h1>
+                <p class="cp-muted"><?= !empty($favoritesOnly) ? 'Retrouvez ici les offres que vous avez enregistrées.' : 'Consultez les opportunités publiées par les entreprises et filtrez-les par type ou mode de travail.' ?></p>
+                <?php if (!empty($isStudent) && empty($favoritesOnly)): ?><a class="cp-btn cp-btn--outline cp-favorites-link" href="<?= e(route('offers/favorites')) ?>">♥ Mes favoris (<?= count($favoriteIds) ?>)</a><?php endif; ?>
             </header>
 
             <form method="get" action="index.php" class="cp-panel cp-offer-filters">
@@ -30,7 +45,7 @@
 
             <div class="cp-offers-results-head"><h2 class="cp-section-title"><?= count($offers) ?> offre(s) disponible(s)</h2></div>
             <?php if ($offers === []): ?>
-                <div class="cp-panel cp-empty-state"><h2>Aucune offre trouvée</h2><p class="cp-muted">Essayez un autre mot-clé ou retirez un filtre.</p><a href="<?= e(route('offers')) ?>" class="cp-btn cp-btn--outline">Effacer les filtres</a></div>
+                <div class="cp-panel cp-empty-state"><h2><?= !empty($favoritesOnly) ? 'Aucune offre favorite pour le moment' : 'Aucune offre trouvée' ?></h2><p class="cp-muted"><?= !empty($favoritesOnly) ? 'Enregistrez une offre avec le bouton « Ajouter aux favoris » pour la retrouver ici.' : 'Essayez un autre mot-clé ou retirez un filtre.' ?></p><a href="<?= e(route('offers')) ?>" class="cp-btn cp-btn--outline">Parcourir les offres</a></div>
             <?php else: ?>
                 <div class="cp-offers-grid">
                     <?php foreach ($offers as $offer): ?>
@@ -40,7 +55,16 @@
                             <p class="cp-offer-company"><?= e($offer->getCompany()) ?></p>
                             <p class="cp-muted"><i class="fa fa-map-marker" aria-hidden="true"></i> <?= e($offer->getLocation()) ?></p>
                             <p><?= e(mb_substr($offer->getDescription(), 0, 180)) ?><?= mb_strlen($offer->getDescription()) > 180 ? '…' : '' ?></p>
-                            <div class="cp-offer-card-footer"><small>Date limite : <?= e($offer->getDeadline() ?: 'Non précisée') ?></small><a class="cp-btn cp-btn--primary cp-btn--sm" href="<?= e(route('offers', ['id' => $offer->getId()])) ?>">Voir le détail</a></div>
+                            <?php if (!empty($isStudent)): ?>
+                                <?php $isFavorite = in_array($offer->getId(), $favoriteIds, true); ?>
+                                <form method="post" action="<?= e(route($favoritesOnly ? 'offers/favorites' : 'offers')) ?>" class="cp-favorite-form">
+                                    <?= csrf_input() ?><input type="hidden" name="offer_id" value="<?= (int) $offer->getId() ?>">
+                                    <input type="hidden" name="favorite_action" value="<?= $isFavorite ? 'remove' : 'add' ?>">
+                                    <input type="hidden" name="return_action" value="<?= $favoritesOnly ? 'offers/favorites' : 'offers' ?>">
+                                    <button class="cp-btn cp-btn--outline cp-btn--sm" type="submit"><?= $isFavorite ? '♥ Retirer des favoris' : '♡ Ajouter aux favoris' ?></button>
+                                </form>
+                            <?php endif; ?>
+                            <div class="cp-offer-card-footer"><small>Date limite : <?= e($offer->getDeadline() ?: 'Non précisée') ?></small><a class="cp-btn cp-btn--primary cp-btn--sm" href="<?= e(route($favoritesOnly ? 'offers/favorites' : 'offers', ['id' => $offer->getId()])) ?>">Voir le détail</a></div>
                         </article>
                     <?php endforeach; ?>
                 </div>
