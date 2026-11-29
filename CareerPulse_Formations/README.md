@@ -134,6 +134,8 @@ Le module ajoute un CRUD administrateur des types et des offres, puis un catalog
 Chaque formation terminée depuis l’espace étudiant rapporte 100 points, une seule fois. Les points font progresser l’étudiant dans cinq niveaux ; des badges sont débloqués après 1, 3, 5 et 10 formations. Des coupons de 5 % et 10 % se débloquent aux seuils prévus et l’administration peut valider leur utilisation dans Récompenses & coupons.
 
 Après avoir importé database/formation.sql, importer database/migration_gamification.sql dans phpMyAdmin pour activer les récompenses, sur une base nouvelle comme sur une base existante. Le parcours Mot de passe oublié par code e-mail est déjà inclus dans le module d’authentification.
+
+Pour l’envoi réel des codes, créer `config/mail.local.php` dans `CareerPulse_Formations` (le nom historique `mail.local.php.php` est aussi reconnu) avec une configuration PHP qui retourne les clés `host`, `port`, `encryption`, `username`, `password`, `from_email` et `from_name`. Pour Gmail : `smtp.gmail.com`, port `587`, chiffrement `tls`, adresse Gmail pour `username` et `from_email`, et mot de passe d’application Google pour `password`. Ce fichier est ignoré par Git et ne doit pas être envoyé sur GitHub. Sans fichier SMTP, le code reste disponible uniquement dans `storage/logs/mail_codes.log` en local.
 ## Architecture CSS du front-office (Chapitre 3 : Flexbox & Grid)
 - `careerpulse.css` : CSS3 pur, **sans Bootstrap**, approche **mobile-first** (`min-width: 576 / 768 / 1024 / 1200px`).
 - **Flexbox** : navbar, boutons, cartes formations (`flex: 1 0 auto`), pastilles, CTA, centrage des formulaires, footer sticky (`body` en colonne).
