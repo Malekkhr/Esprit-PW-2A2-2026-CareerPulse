@@ -1,0 +1,15 @@
+<?php
+declare(strict_types=1);
+
+// Copiez ce fichier sous le nom mail.local.php et remplacez les valeurs.
+// Gmail : username/from_email = adresse Gmail et password = mot de passe d'application.
+return [
+    'host' => 'smtp.gmail.com',
+    'port' => 587,
+    'encryption' => 'tls',
+    'username' => 'votre-adresse@gmail.com',
+    'password' => 'VOTRE_MOT_DE_PASSE_APPLICATION',
+    'from_email' => 'votre-adresse@gmail.com',
+    'from_name' => 'CareerPulse',
+    'timeout' => 15,
+];

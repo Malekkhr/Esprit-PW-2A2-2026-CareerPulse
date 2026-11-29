@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.log
+vendor/
+node_modules/
+config/mail.local.php
+uploads/*
+!uploads/.gitkeep
+config/mail.local.php.php

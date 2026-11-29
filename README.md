@@ -11,6 +11,22 @@ Sous-projet autonome extrait de **CareerPulse** conservant :
 2. Vérifier `config/database.php` (`host: localhost`, `name: formation`, `user: root`, `password: ''`).
 3. Lancer `Lancer_CareerPulse.bat` ou ouvrir `http://localhost/CareerPulse_Formations/index.php`.
 
+### Mot de passe oublié par e-mail
+
+Le lien « Mot de passe oublié ? » envoie un code à 4 chiffres par SMTP. Le code est valable 10 minutes, limité à cinq tentatives, puis le formulaire permet de choisir un nouveau mot de passe.
+
+- Copier `config/mail.local.php.example` vers `config/mail.local.php`, puis saisir les identifiants de l'adresse d'envoi SMTP. Exemple Gmail : `smtp.gmail.com`, port `587`, chiffrement `tls`, adresse Gmail dans `username` et `from_email`, mot de passe d'application dans `password`.
+- Ne pas mettre le mot de passe Gmail normal et ne pas distribuer le fichier `mail.local.php`.
+- Si l'envoi échoue, vérifier la configuration SMTP et le journal d'erreurs PHP.
+
+### Points, niveaux, badges et réductions
+
+Une formation inscrite peut être marquée terminée depuis **Mon espace**. Chaque formation rapporte 100 points une seule fois; les points et badges débloqués sont conservés en base. Les niveaux de récompense sont distincts du niveau du quiz de placement : Débutant (0), Petit Poucet (100), Explorateur du savoir (300), Ninja des compétences (600), puis Légende CareerPulse (1000 points). Des badges visuels personnalisés sont débloqués à 1, 3, 5 et 10 formations terminées. Un code unique de réduction de 5 % est créé à 300 points et un code de 10 % à 600 points.
+
+- Avec une base déjà créée, exécuter `database/migration_gamification.sql` dans phpMyAdmin. Il peut être relancé sans supprimer les récompenses. Les nouvelles installations reçoivent les tables depuis `database/formation.sql`.
+- Le back-office **Récompenses & coupons** vérifie les codes présentés et les marque utilisés une seule fois. Le paiement en ligne n'étant pas intégré, l'équipe CareerPulse applique manuellement la réduction lors de l'inscription payante puis valide le code dans ce menu.
+- La fin d'une formation est déclarée par l'étudiant depuis son espace; le projet ne suit pas encore la progression des leçons ni une attestation délivrée par un formateur.
+
 ### Comptes de test (mots de passe hachés en base)
 | Rôle | E-mail | Mot de passe | Redirection après connexion |
 |---|---|---|---|
@@ -18,6 +34,16 @@ Sous-projet autonome extrait de **CareerPulse** conservant :
 | `user` | `etudiant@careerpulse.test` | `User@1234` | `index.php?action=dashboard` (**frontoffice**) |
 
 > ⚠ Changer ces mots de passe avant toute mise en ligne. Les rôles se gèrent depuis le backoffice : Gestion des utilisateurs.
+
+## Quiz de niveau (placement) + formations verrouillées
+
+1. L'étudiant crée son compte : il est **connecté automatiquement et envoyé directement au quiz** (`index.php?action=quiz`). S'il quitte sans le terminer, il y est **redirigé à chaque connexion** tant qu'il ne l'a pas passé.
+2. Le quiz compte 10 questions (`config/quiz.php`, modifiables). Barème : **0-4 bonnes réponses = Débutant**, **5-7 = Intermédiaire**, **8-10 = Avancé** (`app/CourseLevel.php`).
+3. Le niveau est enregistré dans `users.level` ; le résultat est affiché sur `index.php?action=quiz/result`.
+4. Dans le catalogue, une formation est **débloquée si son niveau ≤ niveau de l'étudiant** (Débutant => formations Débutant ; Intermédiaire => Débutant + Intermédiaire ; Avancé => toutes). Les autres affichent un cadenas et l'inscription est **refusée côté serveur** (`CourseController::processEnrollment`).
+5. Les administrateurs ne passent pas le quiz et ne sont jamais verrouillés. L'étudiant peut repasser le quiz depuis son espace (`ALLOW_RETAKE` dans `QuizController`).
+
+*Base déjà importée ?* Exécuter `database/migration_quiz.sql` (sinon les colonnes `level`, `quiz_score`, `quiz_taken_at` sont créées automatiquement au premier quiz).
 
 ## Gestion complète des utilisateurs (CRUD + rôles + autorisations)
 
