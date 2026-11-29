@@ -8,6 +8,7 @@ $form = [
     'title' => old_input('title', $editingOffer?->getTitle() ?? ''),
     'company' => old_input('company', $editingOffer?->getCompany() ?? ''),
     'location' => old_input('location', $editingOffer?->getLocation() ?? ''),
+    'region' => old_input('region', $editingOffer?->getRegion() ?? ''),
     'work_mode' => old_input('work_mode', $editingOffer?->getWorkMode() ?? 'Sur site'),
     'description' => old_input('description', $editingOffer?->getDescription() ?? ''),
     'requirements' => old_input('requirements', $editingOffer?->getRequirements() ?? ''),
@@ -28,7 +29,7 @@ $form = [
             <p class="mt-4 rounded-xl bg-warning-50 p-3 text-sm text-warning-700">Activez d’abord au moins un type d’offre pour pouvoir ajouter une offre.</p>
             <a class="mt-3 inline-flex rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white" href="<?= e(route('admin/offer-types')) ?>">Gérer les types</a>
         <?php else: ?>
-        <form method="post" action="<?= e(route('admin/offers')) ?>" class="mt-4 space-y-4" data-cp-validate novalidate>
+        <form method="post" enctype="multipart/form-data" action="<?= e(route('admin/offers')) ?>" class="mt-4 space-y-4" data-cp-validate novalidate>
             <?= csrf_input() ?>
             <input type="hidden" name="action" value="<?= $editingOffer ? 'update' : 'create' ?>">
             <?php if ($editingOffer): ?><input type="hidden" name="offer_id" value="<?= $editingOffer->getId() ?>"><?php endif; ?>
@@ -51,6 +52,12 @@ $form = [
                 <div><label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="offer-location">Lieu *</label><input class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="offer-location" name="location" value="<?= e($form['location']) ?>" maxlength="120" data-label="Le lieu" data-v="required max" data-max="120" required></div>
             </div>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div><label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="offer-region">Région</label><input class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="offer-region" name="region" value="<?= e($form['region']) ?>" maxlength="100" placeholder="Ex. Grand Tunis, Sfax"></div>
+                <div><label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="offer-logo">Logo de l’entreprise (facultatif)</label><input class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="offer-logo" name="company_logo" type="file" accept="image/png,image/jpeg,image/webp"><p class="mt-1 text-xs text-gray-400">PNG, JPG ou WebP, 2 Mo maximum.</p>
+                    <div id="offer-logo-preview-wrap" class="mt-2 flex items-center gap-3" <?= !$editingOffer || $editingOffer->getCompanyLogo() === '' ? 'hidden' : '' ?>><img id="offer-logo-preview" src="<?= $editingOffer && $editingOffer->getCompanyLogo() !== '' ? e($editingOffer->getCompanyLogo()) : '' ?>" alt="Aperçu du logo" class="h-12 w-12 rounded-xl border border-gray-200 bg-white object-contain p-1"><span id="offer-logo-preview-label" class="text-xs text-gray-500"><?= $editingOffer && $editingOffer->getCompanyLogo() !== '' ? 'Logo actuel — choisissez une image pour le remplacer.' : 'Aperçu du logo sélectionné.' ?></span></div>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div><label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="offer-work-mode">Mode de travail *</label><select class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="offer-work-mode" name="work_mode"><?php foreach (['Sur site','Hybride','Télétravail'] as $mode): ?><option value="<?= e($mode) ?>" <?= $form['work_mode'] === $mode ? 'selected' : '' ?>><?= e($mode) ?></option><?php endforeach; ?></select></div>
                 <div><label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="offer-deadline">Date limite</label><input class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="offer-deadline" name="deadline" type="date" value="<?= e($form['deadline']) ?>" data-label="La date limite" data-v="pattern" data-pattern="^\d{4}-\d{2}-\d{2}$" data-pattern-message="Date invalide."></div>
             </div>
@@ -63,18 +70,28 @@ $form = [
     </section>
 
     <section class="rounded-2xl border border-gray-200 bg-white p-5 xl:col-span-2 dark:border-gray-800 dark:bg-white/[0.03]">
+        <form method="get" action="index.php" class="mb-5 grid grid-cols-1 gap-3 rounded-xl bg-gray-50 p-4 sm:grid-cols-2 xl:grid-cols-4 dark:bg-white/[0.03]">
+            <input type="hidden" name="action" value="admin/offers">
+            <input type="search" name="q" value="<?= e($filters['q'] ?? '') ?>" placeholder="Titre, entreprise, lieu…" class="rounded-xl border border-gray-200 px-3 py-2 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+            <select name="type_id" class="rounded-xl border border-gray-200 px-3 py-2 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"><option value="0">Tous les types</option><?php foreach ($offerTypes as $type): ?><option value="<?= $type->getId() ?>" <?= (int) ($filters['type_id'] ?? 0) === $type->getId() ? 'selected' : '' ?>><?= e($type->getName()) ?></option><?php endforeach; ?></select>
+            <select name="region" class="rounded-xl border border-gray-200 px-3 py-2 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"><option value="">Toutes les régions</option><option value="__empty" <?= ($filters['region'] ?? '') === '__empty' ? 'selected' : '' ?>>Région non renseignée</option><?php foreach ($offerRegions as $region): ?><option value="<?= e($region) ?>" <?= ($filters['region'] ?? '') === $region ? 'selected' : '' ?>><?= e($region) ?></option><?php endforeach; ?></select>
+            <select name="work_mode" class="rounded-xl border border-gray-200 px-3 py-2 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"><option value="">Tous les modes</option><?php foreach (['Sur site','Hybride','Télétravail'] as $mode): ?><option value="<?= e($mode) ?>" <?= ($filters['work_mode'] ?? '') === $mode ? 'selected' : '' ?>><?= e($mode) ?></option><?php endforeach; ?></select>
+            <select name="status" class="rounded-xl border border-gray-200 px-3 py-2 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"><option value="">Tous les statuts</option><?php foreach (['Brouillon','Publiée','Clôturée'] as $status): ?><option value="<?= e($status) ?>" <?= ($filters['status'] ?? '') === $status ? 'selected' : '' ?>><?= e($status) ?></option><?php endforeach; ?></select>
+            <label class="text-xs text-gray-500">Date limite à partir du<input type="date" name="deadline_from" value="<?= e($filters['deadline_from'] ?? '') ?>" class="mt-1 block w-full rounded-xl border border-gray-200 px-3 py-2 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"></label>
+            <label class="text-xs text-gray-500">Date limite jusqu’au<input type="date" name="deadline_to" value="<?= e($filters['deadline_to'] ?? '') ?>" class="mt-1 block w-full rounded-xl border border-gray-200 px-3 py-2 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"></label>
+            <div class="flex items-end gap-2"><button class="rounded-xl bg-brand-600 px-4 py-2 text-theme-sm font-semibold text-white" type="submit">Filtrer</button><a href="<?= e(route('admin/offers')) ?>" class="rounded-xl border border-gray-200 px-4 py-2 text-theme-sm font-semibold text-gray-600">Effacer</a></div>
+        </form>
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-theme-xl font-bold text-gray-800 dark:text-white/90">Offres enregistrées (<?= count($offers) ?>)</h2>
-            <input type="search" data-table-search="#offers-table" placeholder="Filtrer les offres..." class="rounded-xl border border-gray-200 px-3.5 py-2 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" aria-label="Filtrer les offres">
         </div>
         <div class="overflow-x-auto">
             <table class="w-full min-w-[900px] text-left text-theme-sm" id="offers-table">
-                <thead><tr class="border-y border-gray-100 text-xs uppercase tracking-wider text-gray-400 dark:border-gray-800"><th class="py-3 pr-4">Offre</th><th class="py-3 pr-4">Entreprise / lieu</th><th class="py-3 pr-4">Type</th><th class="py-3 pr-4">Mode</th><th class="py-3 pr-4">Clôture</th><th class="py-3 pr-4">Statut</th><th class="py-3">Actions</th></tr></thead>
+                <thead><tr class="border-y border-gray-100 text-xs uppercase tracking-wider text-gray-400 dark:border-gray-800"><th class="py-3 pr-4">Offre</th><th class="py-3 pr-4">Entreprise / lieu / région</th><th class="py-3 pr-4">Type</th><th class="py-3 pr-4">Mode</th><th class="py-3 pr-4">Clôture</th><th class="py-3 pr-4">Statut</th><th class="py-3">Actions</th></tr></thead>
                 <tbody>
                     <?php foreach ($offers as $offer): ?>
                         <tr class="border-b border-gray-100 last:border-0 dark:border-gray-800">
                             <td class="py-4 pr-4 font-semibold text-gray-800 dark:text-white/90"><?= e($offer->getTitle()) ?></td>
-                            <td class="py-4 pr-4 text-gray-600 dark:text-gray-300"><?= e($offer->getCompany()) ?><small class="mt-1 block text-gray-400"><?= e($offer->getLocation()) ?></small></td>
+                            <td class="py-4 pr-4 text-gray-600 dark:text-gray-300"><div class="flex items-center gap-3"><?php if ($offer->getCompanyLogo() !== ''): ?><img src="<?= e($offer->getCompanyLogo()) ?>" alt="Logo <?= e($offer->getCompany()) ?>" class="h-10 w-10 rounded-lg border border-gray-200 bg-white object-contain p-1"><?php else: ?><span class="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 font-bold text-brand-700"><?= e(mb_strtoupper(mb_substr($offer->getCompany(), 0, 1))) ?></span><?php endif; ?><span><?= e($offer->getCompany()) ?><small class="mt-1 block text-gray-400"><?= e($offer->getLocation()) ?><?= $offer->getRegion() !== '' ? ' · ' . e($offer->getRegion()) : '' ?></small></span></div></td>
                             <td class="py-4 pr-4"><span class="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-400"><?= e($offer->getTypeName()) ?></span></td>
                             <td class="py-4 pr-4"><?= e($offer->getWorkMode()) ?></td>
                             <td class="py-4 pr-4"><?= e($offer->getDeadline() ?: '—') ?></td>

@@ -1,4 +1,21 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const logoInput = document.querySelector('#offer-logo');
+    const logoPreview = document.querySelector('#offer-logo-preview');
+    const logoPreviewWrap = document.querySelector('#offer-logo-preview-wrap');
+    const logoPreviewLabel = document.querySelector('#offer-logo-preview-label');
+    let previewUrl = null;
+    if (logoInput && logoPreview && logoPreviewWrap) {
+        logoInput.addEventListener('change', () => {
+            const file = logoInput.files?.[0];
+            if (!file) return;
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = URL.createObjectURL(file);
+            logoPreview.src = previewUrl;
+            logoPreviewWrap.hidden = false;
+            if (logoPreviewLabel) logoPreviewLabel.textContent = 'Aperçu du logo sélectionné.';
+        });
+    }
+
     document.querySelectorAll('[data-table-search]').forEach((input) => {
         const table = document.querySelector(input.dataset.tableSearch || '');
         if (!table) return;
