@@ -19,6 +19,16 @@ Sous-projet autonome extrait de **CareerPulse** conservant :
 
 > ⚠ Changer ces mots de passe avant toute mise en ligne. Les rôles se gèrent depuis le backoffice : Gestion des utilisateurs.
 
+## Quiz de niveau (placement) + formations verrouillées
+
+1. L'étudiant crée son compte : il est **connecté automatiquement et envoyé directement au quiz** (`index.php?action=quiz`). S'il quitte sans le terminer, il y est **redirigé à chaque connexion** tant qu'il ne l'a pas passé.
+2. Le quiz compte 10 questions (`config/quiz.php`, modifiables). Barème : **0-4 bonnes réponses = Débutant**, **5-7 = Intermédiaire**, **8-10 = Avancé** (`app/CourseLevel.php`).
+3. Le niveau est enregistré dans `users.level` ; le résultat est affiché sur `index.php?action=quiz/result`.
+4. Dans le catalogue, une formation est **débloquée si son niveau ≤ niveau de l'étudiant** (Débutant => formations Débutant ; Intermédiaire => Débutant + Intermédiaire ; Avancé => toutes). Les autres affichent un cadenas et l'inscription est **refusée côté serveur** (`CourseController::processEnrollment`).
+5. Les administrateurs ne passent pas le quiz et ne sont jamais verrouillés. L'étudiant peut repasser le quiz depuis son espace (`ALLOW_RETAKE` dans `QuizController`).
+
+*Base déjà importée ?* Exécuter `database/migration_quiz.sql` (sinon les colonnes `level`, `quiz_score`, `quiz_taken_at` sont créées automatiquement au premier quiz).
+
 ## Gestion complète des utilisateurs (CRUD + rôles + autorisations)
 
 Backoffice, réservé au rôle `admin` (contrôle refait en base à chaque requête dans `Admin/AdminController`).

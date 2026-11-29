@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace CareerPulse\Controllers;
 
+use CareerPulse\CourseLevel;
 use CareerPulse\Database;
 use CareerPulse\Models\UserModel;
 use PDOException;
@@ -10,6 +11,7 @@ use PDOException;
 /**
  * AuthController : TOUTE la logique d'authentification (workshop Sessions & Sécurité).
  *  - inscription (validation serveur, hachage password_hash, rôle forcé à « user »)
+ *  - mot de passe oublié (réinitialisation par e-mail + nouveau mot de passe)
  *  - connexion / déconnexion (password_verify, session_regenerate_id)
  *  - contrôle d'accès : isAuthenticated(), requireAuth(), hasRole(), requireRole()
  *  - protection CSRF des formulaires d'authentification
@@ -80,10 +82,32 @@ final class AuthController extends DatabaseController
         }
     }
 
-    /** Page d'atterrissage selon le rôle : admin => backoffice, user => frontoffice. */
+    /**
+     * Page d'atterrissage : admin => backoffice ; étudiant qui n'a pas encore passé le quiz de placement => quiz ;
+     * sinon => espace étudiant.
+     */
     public static function landingAction(): string
     {
-        return ($_SESSION['role'] ?? '') === 'admin' ? 'admin' : 'dashboard';
+        if (($_SESSION['role'] ?? '') === 'admin') {
+            return 'admin';
+        }
+
+        return self::isAuthenticated() && self::currentUserLevel() === null ? 'quiz' : 'dashboard';
+    }
+
+    /** Niveau de l'utilisateur connecté (lu en base), ou null si le quiz n'a pas encore été passé. */
+    public static function currentUserLevel(): ?string
+    {
+        if (!self::isAuthenticated()) {
+            return null;
+        }
+
+        $stmt = Database::getConnexion()->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
+        $stmt->execute(['id' => (int) $_SESSION['user_id']]);
+        $row = $stmt->fetch();
+        $level = is_array($row) ? ($row['level'] ?? null) : null;
+
+        return is_string($level) && CourseLevel::isValid($level) ? $level : null;
     }
 
     // ======================================================================
@@ -114,6 +138,13 @@ final class AuthController extends DatabaseController
                 'study' => trim((string) ($_POST['study'] ?? '')),
             ];
             if ($errors === []) {
+                // Compte tout juste créé : on ouvre la session et on envoie directement l'étudiant au quiz de niveau.
+                $created = $this->findUserByEmail(strtolower(trim((string) ($_POST['email'] ?? ''))));
+                if ($created !== null && $created->getStatus() === 'active') {
+                    $this->openSession($created);
+                    flash('success', 'Compte créé avec succès ! Répondez à ce court quiz pour découvrir votre niveau et débloquer vos formations.');
+                    redirect_to(self::landingAction());
+                }
                 flash('success', 'Compte créé avec succès, vous pouvez maintenant vous connecter.');
                 redirect_to('login');
             }
@@ -273,6 +304,14 @@ final class AuthController extends DatabaseController
             return ['Ce compte est suspendu. Contactez un administrateur.'];
         }
 
+        $this->openSession($user);
+
+        return [];
+    }
+
+    /** Ouvre la session d'un utilisateur déjà authentifié (connexion, ou connexion automatique après l'inscription). */
+    private function openSession(UserModel $user): void
+    {
         // Nouvel identifiant de session : protège contre la fixation de session.
         session_regenerate_id(true);
         unset($_SESSION['login_attempts'], $_SESSION['login_locked_until']);
@@ -280,8 +319,6 @@ final class AuthController extends DatabaseController
         $_SESSION['username'] = $user->getUsername();
         $_SESSION['role'] = $user->getRole(); // recopié depuis la base, jamais choisi par le visiteur
         $_SESSION['last_activity'] = time();
-
-        return [];
     }
 
     /** Compte un échec de connexion ; au-delà du seuil, bloque les tentatives pendant LOCKOUT_SECONDS. */
@@ -293,6 +330,266 @@ final class AuthController extends DatabaseController
             $attempts = 0;
         }
         $_SESSION['login_attempts'] = $attempts;
+    }
+
+    // ======================================================================
+    // MOT DE PASSE OUBLIÉ (E-MAIL -> CODE À 4 CHIFFRES -> NOUVEAU MOT DE PASSE)
+    // ======================================================================
+    private const RESET_CODE_TTL = 600; // 10 minutes
+
+    public function forgotPasswordPage(): void
+    {
+        if (self::isAuthenticated()) {
+            redirect_to(self::landingAction());
+        }
+
+        if (isset($_GET['restart']) && $_GET['restart'] === '1') {
+            unset($_SESSION['password_reset']);
+            redirect_to('forgot-password');
+        }
+
+        $errors = [];
+        $info = null;
+        $flow = $_SESSION['password_reset'] ?? null;
+
+        if (is_array($flow) && isset($flow['expires_at']) && time() > (int) $flow['expires_at']) {
+            unset($_SESSION['password_reset']);
+            $flow = null;
+            $errors[] = 'Le code à 4 chiffres a expiré. Veuillez saisir à nouveau votre e-mail.';
+        }
+
+        $step = is_array($flow) ? (string) ($flow['step'] ?? 'email') : 'email';
+        $email = is_array($flow) ? (string) ($flow['email'] ?? '') : '';
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $subAction = (string) ($_POST['reset_action'] ?? $step);
+
+            if ($subAction === 'send_code') {
+                $result = $this->sendResetCode($_POST);
+                $errors = $result['errors'];
+                if ($errors === []) {
+                    $flow = $_SESSION['password_reset'];
+                    $step = 'code';
+                    $email = (string) $flow['email'];
+                    $info = $result['info'];
+                } else {
+                    $step = 'email';
+                    $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+                }
+            } elseif ($subAction === 'verify_code') {
+                $errors = $this->verifyResetCode($_POST);
+                $flow = $_SESSION['password_reset'] ?? null;
+                if ($errors === [] && is_array($flow)) {
+                    $step = 'reset';
+                    $email = (string) $flow['email'];
+                } else {
+                    $step = is_array($flow) ? (string) ($flow['step'] ?? 'email') : 'email';
+                    $email = is_array($flow) ? (string) ($flow['email'] ?? '') : '';
+                }
+            } elseif ($subAction === 'reset_password') {
+                $errors = $this->resetPassword($_POST);
+                $flow = $_SESSION['password_reset'] ?? null;
+                if ($errors === []) {
+                    flash('success', 'Votre mot de passe a été modifié. Vous pouvez maintenant vous connecter.');
+                    redirect_to('login');
+                }
+                $step = is_array($flow) ? (string) ($flow['step'] ?? 'email') : 'email';
+                $email = is_array($flow) ? (string) ($flow['email'] ?? '') : '';
+            }
+        }
+
+        $this->render('front', 'forgot-password', 'Mot de passe oublié', 'login', [
+            'errors' => $errors,
+            'info'   => $info,
+            'step'   => $step,
+            'email'  => $email,
+        ]);
+    }
+
+    /** Étape 1 : vérifie l'e-mail, génère un code à 4 chiffres et l'envoie par e-mail. */
+    private function sendResetCode(array $post): array
+    {
+        if (!verify_csrf((string) ($post['csrf_token'] ?? ''))) {
+            return ['errors' => ['Jeton de sécurité invalide. Veuillez réessayer.'], 'info' => null];
+        }
+
+        $lockedUntil = (int) ($_SESSION['reset_locked_until'] ?? 0);
+        if ($lockedUntil > time()) {
+            $minutes = (int) ceil(($lockedUntil - time()) / 60);
+            return ['errors' => ['Trop de tentatives. Réessayez dans ' . $minutes . ' minute(s).'], 'info' => null];
+        }
+
+        $email = strtolower(trim((string) ($post['email'] ?? '')));
+        if ($email === '' || strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return ['errors' => ['Veuillez saisir une adresse e-mail valide.'], 'info' => null];
+        }
+
+        $user = $this->findUserByEmail($email);
+        if ($user === null || $user->getStatus() !== 'active' || $user->getRole() === 'admin') {
+            $this->registerFailedReset();
+            return ['errors' => ['Aucun compte étudiant actif trouvé pour cette adresse e-mail.'], 'info' => null];
+        }
+
+        $code = (string) random_int(1000, 9999);
+        $_SESSION['password_reset'] = [
+            'step'       => 'code',
+            'user_id'    => $user->getId(),
+            'email'      => $user->getEmail(),
+            'code_hash'  => password_hash($code, PASSWORD_DEFAULT),
+            'expires_at' => time() + self::RESET_CODE_TTL,
+            'verified'   => false,
+        ];
+
+        $mailSent = $this->dispatchResetCodeEmail($user->getEmail(), $user->getUsername(), $code);
+
+        $info = $mailSent
+            ? 'Un code à 4 chiffres vient d’être envoyé à ' . $user->getEmail() . '.'
+            : 'Un code à 4 chiffres a été généré pour ' . $user->getEmail() . ' (en local sans SMTP, il est aussi écrit dans storage/logs/mail_codes.log).';
+
+        return ['errors' => [], 'info' => $info];
+    }
+
+    /** Envoie l'e-mail avec le code à 4 chiffres et écrit une copie dans storage/logs/mail_codes.log pour les tests locaux. */
+    private function dispatchResetCodeEmail(string $email, string $username, string $code): bool
+    {
+        $logDir = dirname(__DIR__, 2) . '/storage/logs';
+        if (!is_dir($logDir)) {
+            @mkdir($logDir, 0775, true);
+        }
+        $logLine = sprintf("[%s] To: %s | Code: %s%s", date('Y-m-d H:i:s'), $email, $code, PHP_EOL);
+        @file_put_contents($logDir . '/mail_codes.log', $logLine, FILE_APPEND | LOCK_EX);
+
+        $subject = 'CareerPulse - Votre code de réinitialisation (' . $code . ')';
+        $body = "Bonjour {$username},
+
+"
+              . "Voici votre code de vérification à 4 chiffres pour réinitialiser votre mot de passe CareerPulse :
+
+"
+              . "    {$code}
+
+"
+              . "Ce code est valable pendant 10 minutes.
+";
+
+        $headers = "MIME-Version: 1.0
+"
+                 . "Content-Type: text/plain; charset=UTF-8
+"
+                 . "From: CareerPulse <no-reply@careerpulse.local>
+";
+
+        return @mail($email, $subject, $body, $headers);
+    }
+
+    /** Étape 2 : vérifie le code à 4 chiffres saisi dans les 4 cases. */
+    private function verifyResetCode(array $post): array
+    {
+        if (!verify_csrf((string) ($post['csrf_token'] ?? ''))) {
+            return ['Jeton de sécurité invalide. Veuillez réessayer.'];
+        }
+
+        $lockedUntil = (int) ($_SESSION['reset_locked_until'] ?? 0);
+        if ($lockedUntil > time()) {
+            $minutes = (int) ceil(($lockedUntil - time()) / 60);
+            return ['Trop de tentatives. Réessayez dans ' . $minutes . ' minute(s).'];
+        }
+
+        $flow = $_SESSION['password_reset'] ?? null;
+        if (!is_array($flow) || empty($flow['code_hash']) || empty($flow['email'])) {
+            unset($_SESSION['password_reset']);
+            return ['Session de réinitialisation expirée. Veuillez recommencer.'];
+        }
+
+        if (time() > (int) ($flow['expires_at'] ?? 0)) {
+            unset($_SESSION['password_reset']);
+            return ['Le code à 4 chiffres a expiré. Veuillez demander un nouveau code.'];
+        }
+
+        $digits = $post['code_digits'] ?? null;
+        if (is_array($digits)) {
+            $enteredCode = preg_replace('/\D/', '', implode('', array_map('strval', $digits))) ?? '';
+        } else {
+            $enteredCode = preg_replace('/\D/', '', (string) ($post['code'] ?? '')) ?? '';
+        }
+
+        if (strlen($enteredCode) !== 4) {
+            return ['Veuillez saisir les 4 chiffres du code reçu par e-mail.'];
+        }
+
+        if (!password_verify($enteredCode, (string) $flow['code_hash'])) {
+            $this->registerFailedReset();
+            return ['Code à 4 chiffres incorrect. Vérifiez votre boîte mail et réessayez.'];
+        }
+
+        unset($_SESSION['reset_attempts'], $_SESSION['reset_locked_until']);
+        $_SESSION['password_reset']['verified'] = true;
+        $_SESSION['password_reset']['step'] = 'reset';
+
+        return [];
+    }
+
+    /** Étape 3 : met à jour le mot de passe une fois le code à 4 chiffres validé. */
+    public function resetPassword(array $post): array
+    {
+        if (!verify_csrf((string) ($post['csrf_token'] ?? ''))) {
+            return ['Jeton de sécurité invalide. Veuillez réessayer.'];
+        }
+
+        $flow = $_SESSION['password_reset'] ?? null;
+        if (!is_array($flow) || empty($flow['verified']) || empty($flow['email'])) {
+            return ['Veuillez d’abord valider le code à 4 chiffres reçu par e-mail.'];
+        }
+
+        if (time() > (int) ($flow['expires_at'] ?? 0)) {
+            unset($_SESSION['password_reset']);
+            return ['Votre session de réinitialisation a expiré. Veuillez recommencer.'];
+        }
+
+        $email = (string) $flow['email'];
+        $password = (string) ($post['password'] ?? '');
+        $passwordConfirm = (string) ($post['password_confirm'] ?? '');
+
+        $errors = [];
+        if ($password === '') {
+            $errors[] = 'Le nouveau mot de passe est obligatoire.';
+        } else {
+            if (strlen($password) < 8) {
+                $errors[] = 'Le nouveau mot de passe doit contenir au moins 8 caractères.';
+            } elseif (strlen($password) > 72) {
+                $errors[] = 'Le nouveau mot de passe ne doit pas dépasser 72 caractères.';
+            } elseif (!preg_match('/[A-Za-z]/', $password) || !preg_match('/\d/', $password)) {
+                $errors[] = 'Le nouveau mot de passe doit contenir au moins une lettre et un chiffre.';
+            }
+        }
+        if ($password !== $passwordConfirm) {
+            $errors[] = 'Les deux mots de passe ne correspondent pas.';
+        }
+        if ($errors !== []) {
+            return $errors;
+        }
+
+        $user = $this->findUserByEmail($email);
+        if ($user === null || $user->getStatus() !== 'active' || $user->getRole() === 'admin') {
+            unset($_SESSION['password_reset']);
+            return ['Impossible de réinitialiser le mot de passe pour cet e-mail.'];
+        }
+
+        $stmt = $this->db->prepare('UPDATE users SET password = :password WHERE id = :id');
+        $stmt->execute(['password' => password_hash($password, PASSWORD_DEFAULT), 'id' => $user->getId()]);
+        unset($_SESSION['password_reset'], $_SESSION['reset_attempts'], $_SESSION['reset_locked_until']);
+
+        return [];
+    }
+
+    private function registerFailedReset(): void
+    {
+        $attempts = (int) ($_SESSION['reset_attempts'] ?? 0) + 1;
+        if ($attempts >= self::MAX_LOGIN_ATTEMPTS) {
+            $_SESSION['reset_locked_until'] = time() + self::LOCKOUT_SECONDS;
+            $attempts = 0;
+        }
+        $_SESSION['reset_attempts'] = $attempts;
     }
 
     /**

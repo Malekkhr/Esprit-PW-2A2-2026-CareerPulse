@@ -14,6 +14,9 @@ CREATE TABLE IF NOT EXISTS users (
     study      VARCHAR(160) NOT NULL DEFAULT '',
     skills     TEXT NULL,
     goal       TEXT NULL,
+    level      VARCHAR(20) NULL,                                  -- niveau issu du quiz de placement (NULL = quiz pas encore passé)
+    quiz_score TINYINT UNSIGNED NULL,                             -- nombre de bonnes réponses au quiz
+    quiz_taken_at DATETIME NULL,
     status     ENUM('active','suspended') NOT NULL DEFAULT 'active',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
