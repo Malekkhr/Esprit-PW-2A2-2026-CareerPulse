@@ -19,6 +19,7 @@ return [
     'courses'  => [CourseController::class, 'index'],
     'course'   => [CourseController::class, 'show'],
     'offers'   => [OfferController::class, 'index'],
+    'offers/favorites' => [OfferController::class, 'favorites'],
     'register' => [AuthController::class, 'registerPage'],
     'login'    => [AuthController::class, 'loginPage'],
     'forgot-password' => [AuthController::class, 'forgotPasswordPage'],

@@ -461,6 +461,7 @@ textarea.cp-input { resize: vertical; }
 .cp-profile-heading { grid-area: heading; }
 .cp-profile-form    { grid-area: form; }
 .cp-profile-side    { grid-area: side; align-self: start; }
+.cp-profile-favorites { grid-column: 1 / -1; align-self: start; }
 
 .cp-side-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .cp-side-head h2 { margin: 0; font-size: 1.4rem; }
@@ -797,6 +798,9 @@ textarea.cp-input { resize: vertical; }
 .cp-offer-detail h1 { margin: 18px 0 10px; color: var(--dark); font-size: clamp(2rem, 4vw, 3rem); }
 .cp-offer-detail h2 { margin: 25px 0 8px; color: var(--dark); font-size: 1.3rem; }
 .cp-offer-detail p { line-height: 1.75; }
+.cp-favorite-form { margin: 6px 0; }
+.cp-favorites-link { display: inline-flex; margin-top: 8px; }
+.cp-offer-card .cp-favorite-form { margin: 2px 0 8px; }
 .cp-offer-detail hr { margin: 24px 0; border: 0; border-top: 1px solid var(--cp-border); }
 
 @media (min-width: 768px) {
