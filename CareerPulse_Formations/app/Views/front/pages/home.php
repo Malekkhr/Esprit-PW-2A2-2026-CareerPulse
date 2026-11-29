@@ -56,7 +56,7 @@
                             <span class="cp-course-label"><?= e($course->getCategory()) ?></span>
                         </div>
                         <div class="cp-course-body">
-                            <h3><?= e($course->getTitle()) ?></h3>
+                            <h3><a href="<?= e(route('course', ['id' => $course->getId()])) ?>"><?= e($course->getTitle()) ?></a></h3>
                             <p class="cp-muted"><?= e($course->getSkills()) ?></p>
                         </div>
                         <div class="cp-course-meta">

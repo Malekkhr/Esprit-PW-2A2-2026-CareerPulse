@@ -6,6 +6,7 @@ use CareerPulse\Controllers\AuthController;
 use CareerPulse\Controllers\CourseController;
 use CareerPulse\Controllers\HomeController;
 use CareerPulse\Controllers\ProfileController;
+use CareerPulse\Controllers\QuizController;
 
 /**
  * Table de routage : index.php?action=<clé> => [Contrôleur, méthode].
@@ -15,12 +16,16 @@ return [
     // Public
     'home'     => [HomeController::class, 'index'],
     'courses'  => [CourseController::class, 'index'],
+    'course'   => [CourseController::class, 'show'],
     'register' => [AuthController::class, 'registerPage'],
     'login'    => [AuthController::class, 'loginPage'],
+    'forgot-password' => [AuthController::class, 'forgotPasswordPage'],
     // Réservé aux utilisateurs connectés (requireAuth)
     'logout'    => [AuthController::class, 'logout'],
     'dashboard' => [AuthController::class, 'dashboard'],
     'profile'   => [ProfileController::class, 'index'],
+    'quiz'        => [QuizController::class, 'index'],   // quiz de placement (obligatoire après l'inscription)
+    'quiz/result' => [QuizController::class, 'result'],
 
     // ---------------- BACKOFFICE (rôle admin uniquement : requireRole('admin')) ----------------
     'admin'            => [Admin\DashboardController::class, 'index'],
