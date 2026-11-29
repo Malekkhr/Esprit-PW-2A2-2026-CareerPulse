@@ -24,6 +24,7 @@ $isSelf = $account->getId() === (int) ($_SESSION['user_id'] ?? 0);
         <dt>Formation actuelle</dt><dd><?= e($account->getStudy() !== '' ? $account->getStudy() : '—') ?></dd>
         <dt>Compétences</dt><dd><?= e($account->getSkills() !== '' ? $account->getSkills() : '—') ?></dd>
         <dt>Objectif</dt><dd><?= e($account->getGoal() !== '' ? $account->getGoal() : '—') ?></dd>
+        <dt>Niveau (quiz)</dt><dd><?= $account->getLevel() !== '' ? e($account->getLevel()) . ($account->getQuizScore() !== null ? ' (' . (int) $account->getQuizScore() . ' bonne(s) réponse(s))' : '') : '—' ?></dd>
         <dt>Membre depuis</dt><dd><?= e($account->getCreatedAt()) ?></dd>
     </dl>
 </section>

@@ -8,6 +8,7 @@
                 <div class="cp-hero-actions">
                     <a href="<?= e(route('courses')) ?>" class="cp-btn cp-btn--primary cp-btn--lg">Explorer les formations <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
                     <a href="<?= e(route('profile')) ?>" class="cp-btn cp-btn--light cp-btn--lg">Mon compte étudiant</a>
+                    <a href="<?= e(route('offers')) ?>" class="cp-btn cp-btn--light cp-btn--lg">Découvrir les offres</a>
                 </div>
                 <div class="cp-proof-row">
                     <span><i class="bi bi-person-check" aria-hidden="true"></i> Compte &amp; inscription liés</span>
@@ -56,7 +57,7 @@
                             <span class="cp-course-label"><?= e($course->getCategory()) ?></span>
                         </div>
                         <div class="cp-course-body">
-                            <h3><?= e($course->getTitle()) ?></h3>
+                            <h3><a href="<?= e(route('course', ['id' => $course->getId()])) ?>"><?= e($course->getTitle()) ?></a></h3>
                             <p class="cp-muted"><?= e($course->getSkills()) ?></p>
                         </div>
                         <div class="cp-course-meta">
