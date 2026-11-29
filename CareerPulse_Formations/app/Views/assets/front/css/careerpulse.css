@@ -730,44 +730,140 @@ textarea.cp-input { resize: vertical; }
 
 .cp-auth-forgot { margin: -4px 0 16px; text-align: right; }
 
-/* Parcours mot de passe oublié : indicateur d'étapes + 4 cases OTP */
-.cp-reset-steps {
+/* Parcours mot de passe oublié */
+.cp-reset-page {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding-block: clamp(38px, 7vh, 76px);
+    background:
+        radial-gradient(ellipse at 12% 18%, rgba(218, 164, 48, .11), transparent 35%),
+        radial-gradient(ellipse at 90% 82%, rgba(31, 61, 43, .09), transparent 34%),
+        #f7f9f6;
+}
+.cp-reset-page::before,
+.cp-reset-page::after {
+    position: absolute;
+    z-index: -1;
+    width: 250px;
+    height: 250px;
+    border: 1px solid rgba(31, 61, 43, .08);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+}
+.cp-reset-page::before { top: -150px; right: 12%; box-shadow: 0 0 0 28px rgba(31, 61, 43, .025), 0 0 0 58px rgba(31, 61, 43, .02); }
+.cp-reset-page::after { bottom: -175px; left: 7%; box-shadow: 0 0 0 30px rgba(218, 164, 48, .035), 0 0 0 62px rgba(218, 164, 48, .025); }
+.cp-reset-page .cp-auth { position: relative; z-index: 1; }
+.cp-reset-page .cp-reset-panel {
+    flex: 0 1 560px;
+    padding: clamp(24px, 5vw, 42px);
+    border-color: rgba(220, 227, 220, .9);
+    border-radius: 26px;
+    box-shadow: 0 24px 70px rgba(22, 45, 31, .11), 0 3px 12px rgba(22, 45, 31, .035);
+}
+.cp-reset-header { display: flex; align-items: center; gap: 15px; }
+.cp-reset-mark {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin: 14px 0 18px;
-}
-.cp-reset-step {
-    padding: 8px 6px;
-    border-radius: 10px;
-    background: #f4f6f3;
-    color: var(--cp-muted);
-    font-size: .78rem;
-    font-weight: 700;
-    text-align: center;
-}
-.cp-reset-step.is-active {
-    background: var(--primary);
+    flex: 0 0 54px;
+    width: 54px;
+    height: 54px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 18px;
+    background: linear-gradient(145deg, var(--primary), #35674a);
+    box-shadow: 0 9px 20px rgba(31, 61, 43, .2);
     color: #fff;
 }
-.cp-reset-step.is-done {
-    background: var(--cp-sage);
-    color: var(--primary);
+.cp-reset-mark svg { width: 25px; height: 25px; }
+.cp-reset-header .cp-eyebrow { margin: 0 0 4px; }
+.cp-reset-header h1 { margin: 0; font-size: clamp(1.55rem, 4vw, 2rem); letter-spacing: -.035em; line-height: 1.12; }
+.cp-reset-intro { margin: 17px 0 0; color: var(--cp-muted); line-height: 1.6; }
+.cp-reset-steps {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 30px 0 28px;
+    padding: 0;
+    list-style: none;
 }
+.cp-reset-steps::before,
+.cp-reset-steps::after {
+    position: absolute;
+    z-index: -1;
+    top: 17px;
+    left: 16.66%;
+    height: 2px;
+    content: "";
+}
+.cp-reset-steps::before { right: 16.66%; background: #e5eae5; }
+.cp-reset-steps::after { background: #d5a43a; transition: width .25s ease; }
+.cp-reset-steps--email::after { width: 0; }
+.cp-reset-steps--code::after { width: 33.34%; }
+.cp-reset-steps--reset::after { width: 66.68%; }
+.cp-reset-step { position: relative; z-index: 1; display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 8px; color: #7a847d; text-align: center; }
+.cp-reset-step-index {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border: 2px solid #dfe5df;
+    border-radius: 50%;
+    background: #fff;
+    color: #7a847d;
+    font-size: .85rem;
+    font-weight: 800;
+    transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+.cp-reset-step-label { max-width: 120px; font-size: .76rem; font-weight: 700; line-height: 1.3; }
+.cp-reset-step.is-active .cp-reset-step-index { border-color: var(--primary); background: var(--primary); box-shadow: 0 0 0 5px rgba(31, 61, 43, .09); color: #fff; }
+.cp-reset-step.is-active .cp-reset-step-label { color: var(--primary); }
+.cp-reset-step.is-done .cp-reset-step-index { border-color: #dcebdc; background: #e8f2e9; color: #285f3d; }
+.cp-reset-step.is-done .cp-reset-step-label { color: #526b59; }
+.cp-reset-copy { margin: 0; color: var(--cp-muted); line-height: 1.65; overflow-wrap: anywhere; }
+.cp-reset-copy strong { color: var(--primary); }
+.cp-reset-panel .cp-alert { margin-top: 18px; border-radius: 14px; line-height: 1.55; }
+.cp-reset-panel form { gap: 14px; margin-top: 22px; }
+.cp-reset-panel .cp-field { gap: 8px; }
+.cp-reset-panel .cp-field label { color: #26372c; font-size: .94rem; }
+.cp-reset-panel .cp-input { min-height: 52px; border-color: #dce4dc; border-radius: 12px; transition: border-color .18s ease, box-shadow .18s ease; }
+.cp-reset-panel .cp-input:focus { border-color: #70927a; box-shadow: 0 0 0 4px rgba(31, 61, 43, .1); }
+.cp-reset-panel .cp-btn { min-height: 50px; border-radius: 12px; }
+.cp-reset-panel .cp-btn--primary { box-shadow: 0 7px 16px rgba(31, 61, 43, .15); }
+.cp-reset-panel .cp-btn--outline { border-color: #d7e0d8; background: #fbfcfb; }
+.cp-reset-panel .cp-btn--outline:hover, .cp-reset-panel .cp-btn--outline:focus-visible { border-color: var(--primary); background: var(--primary); }
 .cp-otp-group {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-    max-width: 280px;
-    margin: 8px auto 0;
+    gap: 10px;
+    max-width: 320px;
+    margin: 10px auto 0;
 }
 .cp-otp-input {
-    height: 60px;
+    height: 64px;
     padding: 0;
+    border-radius: 14px !important;
+    background: #fbfcfb !important;
     text-align: center;
-    font-size: 1.5rem;
+    font-size: 1.65rem;
     font-weight: 800;
     letter-spacing: 0;
+}
+.cp-reset-panel .cp-auth-foot { margin-top: 20px; padding-top: 17px; border-top: 1px solid #edf0ed; }
+.cp-reset-panel .cp-auth-foot a { color: var(--primary); font-weight: 700; text-decoration: none; }
+.cp-reset-panel .cp-auth-foot a:hover { text-decoration: underline; }
+@media (max-width: 480px) {
+    .cp-reset-page { padding-block: 24px; }
+    .cp-reset-page .cp-reset-panel { padding: 23px 19px; border-radius: 21px; }
+    .cp-reset-mark { flex-basis: 46px; width: 46px; height: 46px; border-radius: 15px; }
+    .cp-reset-header { gap: 12px; }
+    .cp-reset-header h1 { font-size: 1.45rem; }
+    .cp-reset-step-label { max-width: 92px; font-size: .68rem; }
+    .cp-reset-steps { gap: 3px; margin: 26px 0 23px; }
+    .cp-otp-group { gap: 8px; max-width: 280px; }
+    .cp-otp-input { height: 58px; }
 }
 
 /* 9. Page détail d'une formation ------------------------------------------ */
