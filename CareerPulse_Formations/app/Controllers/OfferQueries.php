@@ -53,6 +53,10 @@ trait OfferQueries
             $where[] = 'o.work_mode = :work_mode';
             $params['work_mode'] = (string) $filters['work_mode'];
         }
+        if (!empty($filters['favorite_user_id'])) {
+            $where[] = 'EXISTS (SELECT 1 FROM offer_favorites fav WHERE fav.offer_id = o.id AND fav.user_id = :favorite_user_id)';
+            $params['favorite_user_id'] = (int) $filters['favorite_user_id'];
+        }
         if (!empty($filters['q'])) {
             $where[] = '(o.title LIKE :title_term OR o.company LIKE :company_term OR o.location LIKE :location_term)';
             $term = '%' . (string) $filters['q'] . '%';
@@ -87,6 +91,35 @@ trait OfferQueries
         $row = $stmt->fetch();
 
         return $row ? OfferModel::fromArray($row) : null;
+    }
+
+    /** @return int[] Identifiants des offres favorites de l'étudiant. */
+    private function fetchFavoriteOfferIds(int $userId): array
+    {
+        if ($userId <= 0) {
+            return [];
+        }
+        $stmt = $this->db->prepare('SELECT offer_id FROM offer_favorites WHERE user_id = :user_id');
+        $stmt->execute(['user_id' => $userId]);
+
+        return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    /** @return OfferModel[] Offres favorites encore publiées et disponibles. */
+    private function fetchFavoriteOffers(int $userId): array
+    {
+        $sql = 'SELECT o.id, o.type_id, ot.name AS type_name, o.title, o.company, o.location,
+                       o.work_mode, o.description, o.requirements, o.deadline, o.status, o.created_at
+                FROM offer_favorites fav
+                INNER JOIN offers o ON o.id = fav.offer_id
+                INNER JOIN offer_types ot ON ot.id = o.type_id
+                WHERE fav.user_id = :user_id AND o.status = \'Publiée\' AND ot.status = \'active\'
+                  AND (o.deadline IS NULL OR o.deadline >= CURDATE())
+                ORDER BY fav.created_at DESC';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute(['user_id' => $userId]);
+
+        return array_map(static fn (array $row): OfferModel => OfferModel::fromArray($row), $stmt->fetchAll());
     }
 
     private function countOffersForType(int $typeId): int
