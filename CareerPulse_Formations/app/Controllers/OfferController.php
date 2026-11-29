@@ -95,6 +95,10 @@ final class OfferController extends DatabaseController
                 'search' => '',
                 'selectedType' => 0,
                 'selectedWorkMode' => '',
+                'selectedRegion' => '',
+                'selectedDeadlineFrom' => '',
+                'selectedDeadlineTo' => '',
+                'offerRegions' => $this->fetchOfferRegions(true),
                 'isStudent' => $isStudent,
                 'isAuthenticated' => $isAuthenticated,
                 'favoriteIds' => $favoriteIds,
@@ -109,7 +113,14 @@ final class OfferController extends DatabaseController
         if (!in_array($workMode, self::WORK_MODES, true)) {
             $workMode = '';
         }
-        $filters = ['q' => $search, 'type_id' => $typeId, 'work_mode' => $workMode];
+        $offerRegions = $this->fetchOfferRegions(true);
+        $region = trim((string) ($_GET['region'] ?? ''));
+        if ($region !== '__empty' && !in_array($region, $offerRegions, true)) { $region = ''; }
+        $deadlineFrom = $this->validQueryDate((string) ($_GET['deadline_from'] ?? ''));
+        $deadlineTo = $this->validQueryDate((string) ($_GET['deadline_to'] ?? ''));
+        $filters = ['q' => $search, 'type_id' => $typeId, 'work_mode' => $workMode, 'region' => $region];
+        if ($deadlineFrom !== '') { $filters['deadline_from'] = $deadlineFrom; }
+        if ($deadlineTo !== '') { $filters['deadline_to'] = $deadlineTo; }
         if ($favoritesOnly) {
             $filters['favorite_user_id'] = $userId;
         }
@@ -121,10 +132,23 @@ final class OfferController extends DatabaseController
             'search' => $search,
             'selectedType' => $typeId,
             'selectedWorkMode' => $workMode,
+            'selectedRegion' => $region,
+            'selectedDeadlineFrom' => $deadlineFrom,
+            'selectedDeadlineTo' => $deadlineTo,
+            'offerRegions' => $offerRegions,
             'isStudent' => $isStudent,
             'isAuthenticated' => $isAuthenticated,
             'favoriteIds' => $favoriteIds,
             'favoritesOnly' => $favoritesOnly,
         ]);
+    }
+
+    private function validQueryDate(string $date): string
+    {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
+            || !checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4))) {
+            return '';
+        }
+        return $date;
     }
 }

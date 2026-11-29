@@ -11,7 +11,9 @@ final class OfferModel
     private string $typeName = '';
     private string $title = '';
     private string $company = '';
+    private string $companyLogo = '';
     private string $location = '';
+    private string $region = '';
     private string $workMode = 'Sur site';
     private string $description = '';
     private string $requirements = '';
@@ -24,7 +26,9 @@ final class OfferModel
     public function getTypeName(): string { return $this->typeName; }
     public function getTitle(): string { return $this->title; }
     public function getCompany(): string { return $this->company; }
+    public function getCompanyLogo(): string { return $this->companyLogo; }
     public function getLocation(): string { return $this->location; }
+    public function getRegion(): string { return $this->region; }
     public function getWorkMode(): string { return $this->workMode; }
     public function getDescription(): string { return $this->description; }
     public function getRequirements(): string { return $this->requirements; }
@@ -37,7 +41,9 @@ final class OfferModel
     public function setTypeName(string $typeName): void { $this->typeName = $typeName; }
     public function setTitle(string $title): void { $this->title = $title; }
     public function setCompany(string $company): void { $this->company = $company; }
+    public function setCompanyLogo(string $companyLogo): void { $this->companyLogo = $companyLogo; }
     public function setLocation(string $location): void { $this->location = $location; }
+    public function setRegion(string $region): void { $this->region = $region; }
     public function setWorkMode(string $workMode): void { $this->workMode = $workMode; }
     public function setDescription(string $description): void { $this->description = $description; }
     public function setRequirements(string $requirements): void { $this->requirements = $requirements; }
@@ -54,7 +60,9 @@ final class OfferModel
         $model->setTypeName((string) ($row['type_name'] ?? ''));
         $model->setTitle((string) ($row['title'] ?? ''));
         $model->setCompany((string) ($row['company'] ?? ''));
+        $model->setCompanyLogo((string) ($row['company_logo'] ?? ''));
         $model->setLocation((string) ($row['location'] ?? ''));
+        $model->setRegion((string) ($row['region'] ?? ''));
         $model->setWorkMode((string) ($row['work_mode'] ?? 'Sur site'));
         $model->setDescription((string) ($row['description'] ?? ''));
         $model->setRequirements((string) ($row['requirements'] ?? ''));

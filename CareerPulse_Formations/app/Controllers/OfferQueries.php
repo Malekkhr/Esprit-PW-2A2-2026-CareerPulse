@@ -53,19 +53,40 @@ trait OfferQueries
             $where[] = 'o.work_mode = :work_mode';
             $params['work_mode'] = (string) $filters['work_mode'];
         }
+        if (!empty($filters['region'])) {
+            if ($filters['region'] === '__empty') {
+                $where[] = "o.region = ''";
+            } else {
+                $where[] = 'o.region = :region';
+                $params['region'] = (string) $filters['region'];
+            }
+        }
+        if (!empty($filters['status'])) {
+            $where[] = 'o.status = :status';
+            $params['status'] = (string) $filters['status'];
+        }
+        if (!empty($filters['deadline_from'])) {
+            $where[] = 'o.deadline >= :deadline_from';
+            $params['deadline_from'] = (string) $filters['deadline_from'];
+        }
+        if (!empty($filters['deadline_to'])) {
+            $where[] = 'o.deadline <= :deadline_to';
+            $params['deadline_to'] = (string) $filters['deadline_to'];
+        }
         if (!empty($filters['favorite_user_id'])) {
             $where[] = 'EXISTS (SELECT 1 FROM offer_favorites fav WHERE fav.offer_id = o.id AND fav.user_id = :favorite_user_id)';
             $params['favorite_user_id'] = (int) $filters['favorite_user_id'];
         }
         if (!empty($filters['q'])) {
-            $where[] = '(o.title LIKE :title_term OR o.company LIKE :company_term OR o.location LIKE :location_term)';
+            $where[] = '(o.title LIKE :title_term OR o.company LIKE :company_term OR o.location LIKE :location_term OR o.region LIKE :region_term)';
             $term = '%' . (string) $filters['q'] . '%';
             $params['title_term'] = $term;
             $params['company_term'] = $term;
             $params['location_term'] = $term;
+            $params['region_term'] = $term;
         }
 
-        $sql = 'SELECT o.id, o.type_id, ot.name AS type_name, o.title, o.company, o.location,
+        $sql = 'SELECT o.id, o.type_id, ot.name AS type_name, o.title, o.company, o.company_logo, o.location, o.region,
                        o.work_mode, o.description, o.requirements, o.deadline, o.status, o.created_at
                 FROM offers o
                 INNER JOIN offer_types ot ON ot.id = o.type_id'
@@ -80,7 +101,7 @@ trait OfferQueries
 
     private function findOffer(int $id, bool $publicOnly = false): ?OfferModel
     {
-        $sql = 'SELECT o.id, o.type_id, ot.name AS type_name, o.title, o.company, o.location,
+        $sql = 'SELECT o.id, o.type_id, ot.name AS type_name, o.title, o.company, o.company_logo, o.location, o.region,
                        o.work_mode, o.description, o.requirements, o.deadline, o.status, o.created_at
                 FROM offers o
                 INNER JOIN offer_types ot ON ot.id = o.type_id
@@ -108,7 +129,7 @@ trait OfferQueries
     /** @return OfferModel[] Offres favorites encore publiées et disponibles. */
     private function fetchFavoriteOffers(int $userId): array
     {
-        $sql = 'SELECT o.id, o.type_id, ot.name AS type_name, o.title, o.company, o.location,
+        $sql = 'SELECT o.id, o.type_id, ot.name AS type_name, o.title, o.company, o.company_logo, o.location, o.region,
                        o.work_mode, o.description, o.requirements, o.deadline, o.status, o.created_at
                 FROM offer_favorites fav
                 INNER JOIN offers o ON o.id = fav.offer_id
@@ -120,6 +141,16 @@ trait OfferQueries
         $stmt->execute(['user_id' => $userId]);
 
         return array_map(static fn (array $row): OfferModel => OfferModel::fromArray($row), $stmt->fetchAll());
+    }
+
+    /** @return string[] Regions available in the current offer catalogue. */
+    private function fetchOfferRegions(bool $publicOnly = false): array
+    {
+        $sql = 'SELECT DISTINCT o.region FROM offers o INNER JOIN offer_types ot ON ot.id = o.type_id WHERE o.region <> \'\''
+            . ($publicOnly ? " AND o.status = 'Publiée' AND ot.status = 'active' AND (o.deadline IS NULL OR o.deadline >= CURDATE())" : '')
+            . ' ORDER BY o.region ASC';
+
+        return array_map('strval', $this->db->query($sql)->fetchAll(\PDO::FETCH_COLUMN));
     }
 
     private function countOffersForType(int $typeId): int

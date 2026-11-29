@@ -3,9 +3,10 @@
         <?php if ($selectedOffer !== null): ?>
             <a class="cp-text-link" href="<?= e(route($favoritesOnly ? 'offers/favorites' : 'offers')) ?>">← <?= $favoritesOnly ? 'Retour à mes favoris' : 'Retour aux offres' ?></a>
             <article class="cp-panel cp-offer-detail">
-                <div class="cp-offer-tags"><span class="cp-offer-type"><?= e($selectedOffer->getTypeName()) ?></span><span class="cp-offer-mode"><?= e($selectedOffer->getWorkMode()) ?></span></div>
+                <div class="cp-offer-brand"><?php if ($selectedOffer->getCompanyLogo() !== ''): ?><img src="<?= e($selectedOffer->getCompanyLogo()) ?>" alt="Logo <?= e($selectedOffer->getCompany()) ?>" class="cp-company-logo cp-company-logo--large"><?php else: ?><span class="cp-company-logo cp-company-logo--large cp-company-logo--fallback"><?= e(mb_strtoupper(mb_substr($selectedOffer->getCompany(), 0, 1))) ?></span><?php endif; ?><div><p class="cp-eyebrow">OPPORTUNITÉ CHEZ</p><p class="cp-offer-company"><?= e($selectedOffer->getCompany()) ?></p></div></div>
+                <div class="cp-offer-tags"><span class="cp-offer-type"><?= e($selectedOffer->getTypeName()) ?></span><span class="cp-offer-mode"><?= e($selectedOffer->getWorkMode()) ?></span><?php if ($selectedOffer->getRegion() !== ''): ?><span class="cp-offer-region"><?= e($selectedOffer->getRegion()) ?></span><?php endif; ?></div>
                 <h1><?= e($selectedOffer->getTitle()) ?></h1>
-                <p class="cp-offer-company"><?= e($selectedOffer->getCompany()) ?> · <?= e($selectedOffer->getLocation()) ?></p>
+                <p class="cp-muted"><i class="fa fa-map-marker" aria-hidden="true"></i> <?= e($selectedOffer->getLocation()) ?></p>
                 <p class="cp-muted">Date limite : <?= e($selectedOffer->getDeadline() ?: 'Non précisée') ?></p>
                 <?php if (!empty($isStudent)): ?>
                     <?php $isFavorite = in_array($selectedOffer->getId(), $favoriteIds, true); ?>
@@ -31,7 +32,7 @@
             <header class="cp-page-heading cp-offers-heading">
                 <p class="cp-eyebrow">CARRIÈRE &amp; OPPORTUNITÉS</p>
                 <h1><?= !empty($favoritesOnly) ? 'Mes offres favorites' : 'Offres de stage et d’emploi' ?></h1>
-                <p class="cp-muted"><?= !empty($favoritesOnly) ? 'Retrouvez ici les offres que vous avez enregistrées.' : 'Consultez les opportunités publiées par les entreprises et filtrez-les par type ou mode de travail.' ?></p>
+                <p class="cp-muted"><?= !empty($favoritesOnly) ? 'Retrouvez ici les offres que vous avez enregistrées.' : 'Découvrez des opportunités qui correspondent à votre parcours, puis filtrez par type, région et mode de travail.' ?></p>
                 <?php if (!empty($isStudent) && empty($favoritesOnly)): ?><a class="cp-btn cp-btn--outline cp-favorites-link" href="<?= e(route('offers/favorites')) ?>">♥ Mes favoris (<?= count($favoriteIds) ?>)</a><?php endif; ?>
             </header>
 
@@ -40,6 +41,9 @@
                 <div class="cp-field"><label for="offer-search">Mot-clé, entreprise ou ville</label><input class="cp-input" id="offer-search" type="search" name="q" value="<?= e($search) ?>" maxlength="100" placeholder="Ex. développeur, stage, Tunis"></div>
                 <div class="cp-field"><label for="offer-type-filter">Type d’offre</label><select class="cp-input" id="offer-type-filter" name="type_id"><option value="0">Tous les types</option><?php foreach ($offerTypes as $type): ?><option value="<?= $type->getId() ?>" <?= $selectedType === $type->getId() ? 'selected' : '' ?>><?= e($type->getName()) ?></option><?php endforeach; ?></select></div>
                 <div class="cp-field"><label for="offer-mode-filter">Mode de travail</label><select class="cp-input" id="offer-mode-filter" name="work_mode"><option value="">Tous les modes</option><?php foreach (['Sur site','Hybride','Télétravail'] as $mode): ?><option value="<?= e($mode) ?>" <?= $selectedWorkMode === $mode ? 'selected' : '' ?>><?= e($mode) ?></option><?php endforeach; ?></select></div>
+                <div class="cp-field"><label for="offer-region-filter">Région</label><select class="cp-input" id="offer-region-filter" name="region"><option value="">Toutes les régions</option><option value="__empty" <?= $selectedRegion === '__empty' ? 'selected' : '' ?>>Région non renseignée</option><?php foreach ($offerRegions as $region): ?><option value="<?= e($region) ?>" <?= $selectedRegion === $region ? 'selected' : '' ?>><?= e($region) ?></option><?php endforeach; ?></select></div>
+                <div class="cp-field"><label for="offer-deadline-from">Date limite à partir du</label><input class="cp-input" id="offer-deadline-from" type="date" name="deadline_from" value="<?= e($selectedDeadlineFrom) ?>"></div>
+                <div class="cp-field"><label for="offer-deadline-to">Date limite jusqu’au</label><input class="cp-input" id="offer-deadline-to" type="date" name="deadline_to" value="<?= e($selectedDeadlineTo) ?>"></div>
                 <div class="cp-offer-filter-actions"><button type="submit" class="cp-btn cp-btn--primary">Rechercher</button><a href="<?= e(route('offers')) ?>" class="cp-btn cp-btn--outline">Réinitialiser</a></div>
             </form>
 
@@ -50,10 +54,9 @@
                 <div class="cp-offers-grid">
                     <?php foreach ($offers as $offer): ?>
                         <article class="cp-panel cp-offer-card">
+                            <div class="cp-offer-brand"><?php if ($offer->getCompanyLogo() !== ''): ?><img src="<?= e($offer->getCompanyLogo()) ?>" alt="Logo <?= e($offer->getCompany()) ?>" class="cp-company-logo"><?php else: ?><span class="cp-company-logo cp-company-logo--fallback"><?= e(mb_strtoupper(mb_substr($offer->getCompany(), 0, 1))) ?></span><?php endif; ?><div><p class="cp-offer-company"><?= e($offer->getCompany()) ?></p><p class="cp-muted cp-offer-location"><?= e($offer->getLocation()) ?><?= $offer->getRegion() !== '' ? ' · ' . e($offer->getRegion()) : '' ?></p></div></div>
                             <div class="cp-offer-tags"><span class="cp-offer-type"><?= e($offer->getTypeName()) ?></span><span class="cp-offer-mode"><?= e($offer->getWorkMode()) ?></span></div>
                             <h2><?= e($offer->getTitle()) ?></h2>
-                            <p class="cp-offer-company"><?= e($offer->getCompany()) ?></p>
-                            <p class="cp-muted"><i class="fa fa-map-marker" aria-hidden="true"></i> <?= e($offer->getLocation()) ?></p>
                             <p><?= e(mb_substr($offer->getDescription(), 0, 180)) ?><?= mb_strlen($offer->getDescription()) > 180 ? '…' : '' ?></p>
                             <?php if (!empty($isStudent)): ?>
                                 <?php $isFavorite = in_array($offer->getId(), $favoriteIds, true); ?>

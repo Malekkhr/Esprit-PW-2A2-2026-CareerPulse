@@ -118,7 +118,7 @@ Les attributs `maxlength` sont aussi posés dans les vues. Le JavaScript ne remp
 
 ## Module Offres et Types d’offres
 
-Le module ajoute un CRUD administrateur des types et des offres, puis un catalogue public avec recherche, filtres par type et mode de travail, et une fiche détaillée.
+Le module ajoute un CRUD administrateur des types et des offres, puis un catalogue public avec recherche, filtres par type, région, mode de travail et date limite, et une fiche détaillée avec logo d’entreprise.
 
 - Routes publiques : index.php?action=offers et index.php?action=offers&id=1.
 - Routes administrateur (rôle admin) : admin/offers et admin/offer-types.
@@ -127,7 +127,9 @@ Le module ajoute un CRUD administrateur des types et des offres, puis un catalog
 - Jointure métier : offers.type_id référence offer_types.id ; la liste d’administration et le catalogue public chargent le type avec une jointure SQL préparée.
 - Règles métier : nom de type unique ; type relié à une offre non supprimable ; type avec offres publiées non désactivable ; seules les offres publiées, non expirées et de type actif sont visibles du public ; date passée refusée pour une offre publiée.
 - Validation des saisies : longueurs et listes autorisées vérifiées en PHP, contrôle de saisie ajouté dans les formulaires avec validation.js, jeton CSRF sur chaque écriture.
-- Base déjà installée : importer database/migration_offres.sql dans phpMyAdmin. Nouvelle installation : database/formation.sql crée aussi les tables et insère des exemples de démonstration.
+- Back-office : filtres combinables par mot-clé, type, région, mode de travail, statut et dates limites. L’administrateur peut charger un logo PNG/JPG/WebP (2 Mo max), avec aperçu.
+- Seules les offres publiées et non expirées sont visibles dans le catalogue public ; les statuts restent filtrables dans le back-office.
+- Base existante : importer une fois `database/migration_offres_visuels_filtres.sql` dans phpMyAdmin après la migration Offres. Nouvelle installation : `database/formation.sql` inclut déjà les colonnes requises.
 
 ## Gamification — points, niveaux, badges et récompenses
 
