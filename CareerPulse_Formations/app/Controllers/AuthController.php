@@ -6,6 +6,8 @@ namespace CareerPulse\Controllers;
 use CareerPulse\CourseLevel;
 use CareerPulse\Database;
 use CareerPulse\Models\UserModel;
+use CareerPulse\RewardsCatalog;
+use CareerPulse\SmtpMailer;
 use PDOException;
 
 /**
@@ -440,17 +442,59 @@ final class AuthController extends DatabaseController
             'verified'   => false,
         ];
 
-        $mailSent = $this->dispatchResetCodeEmail($user->getEmail(), $user->getUsername(), $code);
+        $mailStatus = $this->dispatchResetCodeEmail($user->getEmail(), $user->getUsername(), $code);
 
-        $info = $mailSent
-            ? 'Un code à 4 chiffres vient d’être envoyé à ' . $user->getEmail() . '.'
-            : 'Un code à 4 chiffres a été généré pour ' . $user->getEmail() . ' (en local sans SMTP, il est aussi écrit dans storage/logs/mail_codes.log).';
+        if ($mailStatus === true) {
+            return ['errors' => [], 'info' => 'Un code à 4 chiffres vient d’être envoyé à ' . $user->getEmail() . '.'];
+        }
+        if ($mailStatus === null) {
+            $this->writeLocalResetCodeLog($user->getEmail(), $code);
+            return [
+                'errors' => [],
+                'info' => 'Aucun SMTP configuré : code local écrit dans storage/logs/mail_codes.log. Il ne sera pas envoyé par e-mail.',
+            ];
+        }
 
-        return ['errors' => [], 'info' => $info];
+        return [
+            'errors' => ['Le compte est trouvé, mais l’envoi du code a échoué. Vérifiez les paramètres SMTP et la sortie PHP.'],
+            'info' => null,
+        ];
     }
 
-    /** Envoie l'e-mail avec le code à 4 chiffres et écrit une copie dans storage/logs/mail_codes.log pour les tests locaux. */
-    private function dispatchResetCodeEmail(string $email, string $username, string $code): bool
+    /** Retourne true si envoyé, null si aucun fichier SMTP local n'existe, false si l'envoi configuré échoue. */
+    private function dispatchResetCodeEmail(string $email, string $username, string $code): ?bool
+    {
+        $appRoot = dirname(__DIR__, 2);
+        $configPath = null;
+        foreach ([$appRoot . '/config/mail.local.php', $appRoot . '/config/mail.local.php.php'] as $candidate) {
+            if (is_file($candidate)) {
+                $configPath = $candidate;
+                break;
+            }
+        }
+        if ($configPath === null) {
+            return null;
+        }
+
+        try {
+            $mailConfig = require $configPath;
+            if (!is_array($mailConfig)) {
+                throw new \RuntimeException('Le fichier SMTP local doit retourner un tableau de configuration.');
+            }
+
+            $body = "Bonjour {$username},\n\n"
+                . "Voici votre code de vérification à 4 chiffres pour réinitialiser votre mot de passe CareerPulse :\n\n"
+                . "    {$code}\n\n"
+                . "Ce code est valable pendant 10 minutes.\n";
+            SmtpMailer::send($mailConfig, $email, 'CareerPulse - Votre code de réinitialisation', $body);
+            return true;
+        } catch (\Throwable $e) {
+            error_log('[CareerPulse SMTP] ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    private function writeLocalResetCodeLog(string $email, string $code): void
     {
         $logDir = dirname(__DIR__, 2) . '/storage/logs';
         if (!is_dir($logDir)) {
@@ -458,30 +502,7 @@ final class AuthController extends DatabaseController
         }
         $logLine = sprintf("[%s] To: %s | Code: %s%s", date('Y-m-d H:i:s'), $email, $code, PHP_EOL);
         @file_put_contents($logDir . '/mail_codes.log', $logLine, FILE_APPEND | LOCK_EX);
-
-        $subject = 'CareerPulse - Votre code de réinitialisation (' . $code . ')';
-        $body = "Bonjour {$username},
-
-"
-              . "Voici votre code de vérification à 4 chiffres pour réinitialiser votre mot de passe CareerPulse :
-
-"
-              . "    {$code}
-
-"
-              . "Ce code est valable pendant 10 minutes.
-";
-
-        $headers = "MIME-Version: 1.0
-"
-                 . "Content-Type: text/plain; charset=UTF-8
-"
-                 . "From: CareerPulse <no-reply@careerpulse.local>
-";
-
-        return @mail($email, $subject, $body, $headers);
     }
-
     /** Étape 2 : vérifie le code à 4 chiffres saisi dans les 4 cases. */
     private function verifyResetCode(array $post): array
     {
@@ -635,9 +656,60 @@ final class AuthController extends DatabaseController
             $this->forceLogout();
         }
 
+        $userId = $user->getId();
+        $enrolledCourses = $this->fetchEnrolledCourses($userId);
+        $completedCourseIds = $this->fetchCompletedCourseIds($userId);
+        $completedCount = count($completedCourseIds);
+        $rewardPoints = $this->fetchRewardPoints($userId);
+        $this->synchronizeRewardBadges($userId);
+
+        $rewardLevels = RewardsCatalog::LEVELS;
+        $rewardLevelIndex = 0;
+        foreach ($rewardLevels as $index => $level) {
+            if ($rewardPoints >= $level['min']) {
+                $rewardLevelIndex = $index;
+            }
+        }
+        $currentRewardLevel = $rewardLevels[$rewardLevelIndex];
+        $nextRewardLevel = $rewardLevels[$rewardLevelIndex + 1] ?? null;
+        if ($nextRewardLevel !== null) {
+            $rewardProgress = (int) round(
+                (($rewardPoints - $currentRewardLevel['min']) / ($nextRewardLevel['min'] - $currentRewardLevel['min'])) * 100
+            );
+            $pointsToNextLevel = $nextRewardLevel['min'] - $rewardPoints;
+        } else {
+            $rewardProgress = 100;
+            $pointsToNextLevel = 0;
+        }
+
+        $unlockedBadgeKeys = $this->fetchRewardBadgeKeys($userId);
+        $rewardBadges = RewardsCatalog::BADGES;
+        foreach ($rewardBadges as &$badge) {
+            $badge['unlocked'] = in_array($badge['key'], $unlockedBadgeKeys, true);
+        }
+        unset($badge);
+
+        $nextDiscount = null;
+        foreach (RewardsCatalog::DISCOUNTS as $discount) {
+            if ($rewardPoints < $discount['points']) {
+                $nextDiscount = ['percent' => $discount['percent'], 'points' => $discount['points'] - $rewardPoints];
+                break;
+            }
+        }
+
         $this->render('front', 'dashboard', 'Mon espace', 'dashboard', [
             'user' => $user,
-            'enrolledCourses' => $this->fetchEnrolledCourses($user->getId()),
+            'enrolledCourses' => $enrolledCourses,
+            'completedCourseIds' => $completedCourseIds,
+            'completedCount' => $completedCount,
+            'rewardPoints' => $rewardPoints,
+            'currentRewardLevel' => $currentRewardLevel,
+            'nextRewardLevel' => $nextRewardLevel,
+            'rewardProgress' => $rewardProgress,
+            'pointsToNextLevel' => $pointsToNextLevel,
+            'rewardBadges' => $rewardBadges,
+            'rewardCoupons' => $this->fetchRewardCoupons($userId),
+            'nextDiscount' => $nextDiscount,
         ]);
     }
 }

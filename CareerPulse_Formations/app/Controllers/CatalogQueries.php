@@ -5,6 +5,7 @@ namespace CareerPulse\Controllers;
 
 use CareerPulse\Models\CategoryModel;
 use CareerPulse\Models\CourseModel;
+use CareerPulse\RewardsCatalog;
 
 /**
  * Requêtes SQL préparées de lecture sur les catégories, formations et inscriptions,
@@ -82,5 +83,60 @@ trait CatalogQueries
         $stmt->execute(['user_id' => $userId]);
 
         return array_map(static fn (array $row): CourseModel => CourseModel::fromArray($row), $stmt->fetchAll());
+    }
+    /** @return int[] identifiants des formations déjà terminées */
+    private function fetchCompletedCourseIds(int $userId): array
+    {
+        $stmt = $this->db->prepare('SELECT course_id FROM course_completions WHERE user_id = :user_id');
+        $stmt->execute(['user_id' => $userId]);
+
+        return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    private function fetchRewardPoints(int $userId): int
+    {
+        $stmt = $this->db->prepare('SELECT COALESCE(SUM(points_awarded), 0) FROM course_completions WHERE user_id = :user_id');
+        $stmt->execute(['user_id' => $userId]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** @return string[] clés des badges débloqués */
+    private function fetchRewardBadgeKeys(int $userId): array
+    {
+        $stmt = $this->db->prepare('SELECT badge_key FROM user_badges WHERE user_id = :user_id');
+        $stmt->execute(['user_id' => $userId]);
+
+        return array_map('strval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    /** Synchronise les badges selon le nombre de formations terminées. */
+    private function synchronizeRewardBadges(int $userId): void
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM course_completions WHERE user_id = :user_id');
+        $stmt->execute(['user_id' => $userId]);
+        $completedCount = (int) $stmt->fetchColumn();
+        $insert = $this->db->prepare('INSERT IGNORE INTO user_badges (user_id, badge_key) VALUES (:user_id, :badge_key)');
+
+        foreach (RewardsCatalog::BADGES as $badge) {
+            if ($completedCount >= $badge['required']) {
+                $insert->execute(['user_id' => $userId, 'badge_key' => $badge['key']]);
+            }
+        }
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function fetchRewardCoupons(int $userId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT rc.reward_percent, rc.coupon_code, rc.granted_at, rr.redeemed_at
+             FROM reward_coupons rc
+             LEFT JOIN reward_redemptions rr ON rr.coupon_id = rc.id
+             WHERE rc.user_id = :user_id
+             ORDER BY rc.reward_percent ASC'
+        );
+        $stmt->execute(['user_id' => $userId]);
+
+        return $stmt->fetchAll();
     }
 }
