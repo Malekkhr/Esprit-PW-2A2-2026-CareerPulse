@@ -667,7 +667,6 @@ textarea.cp-input { resize: vertical; }
 .cp-inline-form { display: flex; margin: 0; }
 .cp-inline-form .cp-btn { flex: 1; }
 
-<<<<<<< HEAD
 .cp-auth-forgot { margin: -4px 0 16px; text-align: right; }
 
 /* Parcours mot de passe oublié : indicateur d'étapes + 4 cases OTP */
@@ -762,7 +761,6 @@ textarea.cp-input { resize: vertical; }
 }
 .cp-course-card.is-locked .cp-course-media img { filter: grayscale(.85); opacity: .75; }
 .cp-lock-note { margin: 0 0 12px; padding: 12px 14px; border-radius: 10px; background: #fff7e0; color: #6b4e08; font-size: .9rem; line-height: 1.5; }
-=======
 
 /* Catalogue des offres : cartes et filtres responsives */
 .cp-offers-page { background: #f7f8f6; }
@@ -809,4 +807,3 @@ textarea.cp-input { resize: vertical; }
 @media (min-width: 1200px) {
     .cp-offers-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
->>>>>>> origin/main

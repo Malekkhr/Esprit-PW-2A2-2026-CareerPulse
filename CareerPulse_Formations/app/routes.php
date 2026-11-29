@@ -17,11 +17,8 @@ return [
     // Public
     'home'     => [HomeController::class, 'index'],
     'courses'  => [CourseController::class, 'index'],
-<<<<<<< HEAD
     'course'   => [CourseController::class, 'show'],
-=======
     'offers'   => [OfferController::class, 'index'],
->>>>>>> origin/main
     'register' => [AuthController::class, 'registerPage'],
     'login'    => [AuthController::class, 'loginPage'],
     'forgot-password' => [AuthController::class, 'forgotPasswordPage'],
