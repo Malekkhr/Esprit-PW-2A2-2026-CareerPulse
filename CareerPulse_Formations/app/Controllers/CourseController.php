@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace CareerPulse\Controllers;
 
 use CareerPulse\CourseLevel;
+use CareerPulse\RewardsCatalog;
 
 /**
  * Catalogue public des formations + page détail + inscription / désinscription.
@@ -33,6 +34,7 @@ final class CourseController extends DatabaseController
             'courses' => $courses,
             'categories' => $this->fetchCategories(),
             'enrolledIds' => $userId > 0 ? $this->fetchEnrolledIds($userId) : [],
+            'completedIds' => $userId > 0 ? $this->fetchCompletedCourseIds($userId) : [],
             'gate' => $gate,
             'lockedIds' => $lockedIds,
         ]);
@@ -121,9 +123,30 @@ final class CourseController extends DatabaseController
         $course = $courseId > 0 ? $this->findCourse($courseId) : null;
 
         if ($course !== null && ($course->getStatus() === 'Publiée' || AuthController::hasRole('admin'))) {
-            if ($action === 'unenroll') {
-                $this->unenroll($userId, $courseId);
-                flash('success', 'Votre inscription à cette formation a été annulée.');
+            if ($action === 'complete') {
+                if (!AuthController::hasRole('user')) {
+                    flash('error', 'Seuls les étudiants peuvent valider une formation.');
+                } else {
+                    $result = $this->completeCourse($userId, $courseId);
+                    if ($result === 'completed_10') {
+                        flash('success', 'Formation validée : +100 points et réduction de 10 % débloquée !');
+                    } elseif ($result === 'completed_5') {
+                        flash('success', 'Formation validée : +100 points et réduction de 5 % débloquée !');
+                    } elseif ($result === 'completed') {
+                        flash('success', 'Formation validée ! Tu gagnes 100 points.');
+                    } elseif ($result === 'already') {
+                        flash('error', 'Cette formation est déjà validée : les points ne sont attribués qu’une fois.');
+                    } else {
+                        flash('error', 'Inscris-toi à cette formation avant de la valider.');
+                    }
+                }
+            } elseif ($action === 'unenroll') {
+                if ($this->isCourseCompleted($userId, $courseId)) {
+                    flash('error', 'Cette formation est terminée ; elle reste dans ton parcours et ses points sont conservés.');
+                } else {
+                    $this->unenroll($userId, $courseId);
+                    flash('success', 'Votre inscription à cette formation a été annulée.');
+                }
             } else {
                 $gate = $this->levelGate();
                 if ($gate['needsQuiz']) {
@@ -155,4 +178,75 @@ final class CourseController extends DatabaseController
         $stmt = $this->db->prepare('DELETE FROM course_enrollments WHERE user_id = :user_id AND course_id = :course_id');
         $stmt->execute(['user_id' => $userId, 'course_id' => $courseId]);
     }
+    private function isCourseCompleted(int $userId, int $courseId): bool
+    {
+        $stmt = $this->db->prepare('SELECT 1 FROM course_completions WHERE user_id = :user_id AND course_id = :course_id LIMIT 1');
+        $stmt->execute(['user_id' => $userId, 'course_id' => $courseId]);
+
+        return (bool) $stmt->fetchColumn();
+    }
+
+    /** Enregistre une fin de formation une seule fois, attribue les points et crée les récompenses. */
+    private function completeCourse(int $userId, int $courseId): string
+    {
+        $this->db->beginTransaction();
+        try {
+            $enrollment = $this->db->prepare(
+                'SELECT 1 FROM course_enrollments WHERE user_id = :user_id AND course_id = :course_id LIMIT 1 FOR UPDATE'
+            );
+            $enrollment->execute(['user_id' => $userId, 'course_id' => $courseId]);
+            if (!$enrollment->fetchColumn()) {
+                $this->db->commit();
+                return 'not_enrolled';
+            }
+
+            $existing = $this->db->prepare(
+                'SELECT 1 FROM course_completions WHERE user_id = :user_id AND course_id = :course_id LIMIT 1 FOR UPDATE'
+            );
+            $existing->execute(['user_id' => $userId, 'course_id' => $courseId]);
+            if ($existing->fetchColumn()) {
+                $this->db->commit();
+                return 'already';
+            }
+
+            $insert = $this->db->prepare(
+                'INSERT IGNORE INTO course_completions (user_id, course_id, points_awarded) VALUES (:user_id, :course_id, 100)'
+            );
+            $insert->execute(['user_id' => $userId, 'course_id' => $courseId]);
+            if ($insert->rowCount() === 0) {
+                $this->db->commit();
+                return 'already';
+            }
+
+            $this->synchronizeRewardBadges($userId);
+            $points = $this->fetchRewardPoints($userId);
+            $newDiscount = 0;
+            foreach (RewardsCatalog::DISCOUNTS as $discount) {
+                if ($points >= $discount['points']) {
+                    $coupon = 'CP' . $discount['percent'] . '-' . strtoupper(bin2hex(random_bytes(5)));
+                    $reward = $this->db->prepare(
+                        'INSERT IGNORE INTO reward_coupons (user_id, reward_percent, coupon_code) VALUES (:user_id, :percent, :code)'
+                    );
+                    $reward->execute([
+                        'user_id' => $userId,
+                        'percent' => $discount['percent'],
+                        'code' => $coupon,
+                    ]);
+                    if ($reward->rowCount() > 0) {
+                        $newDiscount = $discount['percent'];
+                    }
+                }
+            }
+
+            $this->db->commit();
+
+            return $newDiscount > 0 ? 'completed_' . $newDiscount : 'completed';
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
 }

@@ -648,8 +648,11 @@ textarea.cp-input { resize: vertical; }
 .cp-dashboard { display: grid; gap: var(--cp-gap); grid-template-columns: minmax(0, 1fr); }
 .cp-dashboard > * { min-width: 0; }
 @media (min-width: 1024px) {
-    .cp-dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "head head" "info courses" "foot foot"; }
+    .cp-dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "head head" "game game" "info courses" "foot foot"; }
     .cp-dashboard > .cp-page-heading { grid-area: head; }
+    .cp-dashboard > .cp-dashboard-gamification { grid-area: game; }
+    .cp-dashboard > .cp-dashboard-info { grid-area: info; }
+    .cp-dashboard > .cp-dashboard-courses { grid-area: courses; }
     .cp-dashboard > .cp-muted { grid-area: foot; }
 }
 .cp-panel-title { margin: 0 0 16px; font-size: 1.4rem; }
@@ -661,14 +664,70 @@ textarea.cp-input { resize: vertical; }
 .cp-badge--admin { background: #fdecec; color: #8a2121; }
 .cp-nav-user { display: inline-flex; align-items: center; gap: 6px; padding: 10px 0; color: var(--cp-muted); font-weight: 700; }
 @media (min-width: 1024px) { .cp-nav-user { padding: 0 16px; } }
-.cp-dashboard > section:nth-of-type(1) { grid-area: info; }
-.cp-dashboard > section:nth-of-type(2) { grid-area: courses; }
+
+
+.cp-game-header { display: flex; align-items: center; gap: 18px; padding-bottom: 22px; border-bottom: 1px solid var(--cp-border); }
+.cp-game-emblem { flex: 0 0 76px; width: 76px; height: 76px; }
+.cp-game-title { min-width: 0; flex: 1; }
+.cp-game-title .cp-eyebrow { margin-bottom: 5px; }
+.cp-game-title h2 { margin: 0 0 4px; color: var(--primary); font-size: 1.55rem; }
+.cp-game-title p:last-child { margin: 0; }
+.cp-game-score { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 88px; height: 76px; border: 1px solid rgba(218, 164, 48, .4); border-radius: 18px; background: #fff9e9; color: #795315; }
+.cp-game-score strong { font-size: 1.5rem; line-height: 1.1; }
+.cp-game-score span { margin-top: 4px; font-size: .65rem; font-weight: 900; letter-spacing: .12em; }
+.cp-game-progress-wrap { padding: 20px 0 16px; }
+.cp-game-progress-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 9px; font-size: .88rem; }
+.cp-game-progress-label strong { color: var(--primary); text-align: right; }
+.cp-game-progress { overflow: hidden; height: 12px; border-radius: 99px; background: #edf0eb; }
+.cp-game-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #d99c23, #f2cf70); transition: width .3s ease; }
+.cp-game-hint { margin: 9px 0 0; color: var(--cp-muted); font-size: .82rem; line-height: 1.55; }
+.cp-game-lower { display: grid; gap: 24px; padding-top: 18px; border-top: 1px solid var(--cp-border); }
+.cp-game-lower h3 { margin: 0 0 12px; font-size: 1.05rem; }
+.cp-game-badges { display: grid; gap: 8px; }
+.cp-game-badge { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 11px; border: 1px solid var(--cp-border); border-radius: 13px; color: #89918b; opacity: .72; }
+.cp-game-badge.is-unlocked { border-color: rgba(218, 164, 48, .45); background: #fffaf0; color: #725014; opacity: 1; }
+.cp-game-badge-icon { display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; border-radius: 11px; background: #f1f2ef; font-size: .95rem; }
+.cp-game-badge-icon img { display: block; width: 32px; height: 32px; object-fit: contain; }
+.cp-game-badge.is-unlocked .cp-game-badge-icon { background: #f6e6bc; color: #aa771b; }
+.cp-game-badge strong, .cp-game-badge small { display: block; }
+.cp-game-badge strong { font-size: .83rem; }
+.cp-game-badge small { margin-top: 2px; color: var(--cp-muted); font-size: .72rem; }
+.cp-game-badge em { margin-left: auto; white-space: nowrap; font-size: .7rem; font-style: normal; }
+.cp-game-rewards { padding: 16px; border: 1px solid var(--cp-border); border-radius: 16px; background: #fbfcfa; }
+.cp-game-next-reward { display: flex; align-items: center; gap: 12px; padding: 13px; border-radius: 13px; background: #fff7e2; }
+.cp-game-discount { display: grid; flex: 0 0 56px; width: 56px; height: 56px; place-items: center; border-radius: 16px; background: var(--primary); color: #fff; font-size: 1rem; font-weight: 900; }
+.cp-game-next-reward strong, .cp-game-next-reward small { display: block; }
+.cp-game-next-reward small { margin-top: 4px; color: var(--cp-muted); }
+.cp-coupon-list { margin: 0; padding: 0; list-style: none; }
+.cp-coupon-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--cp-border); }
+.cp-coupon-list li:first-child { border-top: 0; }
+.cp-coupon-list strong, .cp-coupon-list small { display: block; }
+.cp-coupon-list strong { color: var(--primary); }
+.cp-coupon-list small { margin-top: 3px; color: var(--cp-muted); font-size: .75rem; }
+.cp-coupon-list code { padding: 7px 9px; border: 1px dashed #d7b65e; border-radius: 8px; background: #fff9e9; color: #725014; font-weight: 800; }
+.cp-enrolled--progress li { align-items: center; flex-wrap: wrap; }
+.cp-enrolled--progress li > div { flex: 1 1 180px; }
+.cp-enrolled--progress li > div small { display: block; margin-top: 3px; }
+.cp-completion-form { margin: 0; }
+.cp-completed-label { color: var(--primary); font-size: .8rem; font-weight: 800; }
+@media (min-width: 768px) {
+    .cp-game-lower { grid-template-columns: minmax(0, 1.15fr) minmax(260px, .85fr); }
+}
+@media (max-width: 575px) {
+    .cp-game-header { align-items: flex-start; gap: 11px; }
+    .cp-game-emblem { flex-basis: 56px; width: 56px; height: 56px; }
+    .cp-game-title h2 { font-size: 1.2rem; }
+    .cp-game-title .cp-muted { font-size: .8rem; }
+    .cp-game-score { min-width: 64px; height: 60px; border-radius: 13px; }
+    .cp-game-score strong { font-size: 1.2rem; }
+    .cp-game-progress-label { font-size: .78rem; }
+    .cp-game-badge em { font-size: .62rem; }
+}
 
 /* Déconnexion en POST : le formulaire se comporte comme un simple bouton de la navbar */
 .cp-inline-form { display: flex; margin: 0; }
 .cp-inline-form .cp-btn { flex: 1; }
 
-<<<<<<< HEAD
 .cp-auth-forgot { margin: -4px 0 16px; text-align: right; }
 
 /* Parcours mot de passe oublié : indicateur d'étapes + 4 cases OTP */
@@ -763,7 +822,6 @@ textarea.cp-input { resize: vertical; }
 }
 .cp-course-card.is-locked .cp-course-media img { filter: grayscale(.85); opacity: .75; }
 .cp-lock-note { margin: 0 0 12px; padding: 12px 14px; border-radius: 10px; background: #fff7e0; color: #6b4e08; font-size: .9rem; line-height: 1.5; }
-=======
 
 /* Catalogue des offres : cartes et filtres responsives */
 .cp-offers-page { background: #f7f8f6; }
@@ -813,4 +871,3 @@ textarea.cp-input { resize: vertical; }
 @media (min-width: 1200px) {
     .cp-offers-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
->>>>>>> origin/main

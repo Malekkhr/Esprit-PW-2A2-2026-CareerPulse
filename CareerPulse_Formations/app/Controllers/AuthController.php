@@ -6,6 +6,7 @@ namespace CareerPulse\Controllers;
 use CareerPulse\CourseLevel;
 use CareerPulse\Database;
 use CareerPulse\Models\UserModel;
+use CareerPulse\RewardsCatalog;
 use PDOException;
 
 /**
@@ -635,9 +636,60 @@ final class AuthController extends DatabaseController
             $this->forceLogout();
         }
 
+        $userId = $user->getId();
+        $enrolledCourses = $this->fetchEnrolledCourses($userId);
+        $completedCourseIds = $this->fetchCompletedCourseIds($userId);
+        $completedCount = count($completedCourseIds);
+        $rewardPoints = $this->fetchRewardPoints($userId);
+        $this->synchronizeRewardBadges($userId);
+
+        $rewardLevels = RewardsCatalog::LEVELS;
+        $rewardLevelIndex = 0;
+        foreach ($rewardLevels as $index => $level) {
+            if ($rewardPoints >= $level['min']) {
+                $rewardLevelIndex = $index;
+            }
+        }
+        $currentRewardLevel = $rewardLevels[$rewardLevelIndex];
+        $nextRewardLevel = $rewardLevels[$rewardLevelIndex + 1] ?? null;
+        if ($nextRewardLevel !== null) {
+            $rewardProgress = (int) round(
+                (($rewardPoints - $currentRewardLevel['min']) / ($nextRewardLevel['min'] - $currentRewardLevel['min'])) * 100
+            );
+            $pointsToNextLevel = $nextRewardLevel['min'] - $rewardPoints;
+        } else {
+            $rewardProgress = 100;
+            $pointsToNextLevel = 0;
+        }
+
+        $unlockedBadgeKeys = $this->fetchRewardBadgeKeys($userId);
+        $rewardBadges = RewardsCatalog::BADGES;
+        foreach ($rewardBadges as &$badge) {
+            $badge['unlocked'] = in_array($badge['key'], $unlockedBadgeKeys, true);
+        }
+        unset($badge);
+
+        $nextDiscount = null;
+        foreach (RewardsCatalog::DISCOUNTS as $discount) {
+            if ($rewardPoints < $discount['points']) {
+                $nextDiscount = ['percent' => $discount['percent'], 'points' => $discount['points'] - $rewardPoints];
+                break;
+            }
+        }
+
         $this->render('front', 'dashboard', 'Mon espace', 'dashboard', [
             'user' => $user,
-            'enrolledCourses' => $this->fetchEnrolledCourses($user->getId()),
+            'enrolledCourses' => $enrolledCourses,
+            'completedCourseIds' => $completedCourseIds,
+            'completedCount' => $completedCount,
+            'rewardPoints' => $rewardPoints,
+            'currentRewardLevel' => $currentRewardLevel,
+            'nextRewardLevel' => $nextRewardLevel,
+            'rewardProgress' => $rewardProgress,
+            'pointsToNextLevel' => $pointsToNextLevel,
+            'rewardBadges' => $rewardBadges,
+            'rewardCoupons' => $this->fetchRewardCoupons($userId),
+            'nextDiscount' => $nextDiscount,
         ]);
     }
 }
