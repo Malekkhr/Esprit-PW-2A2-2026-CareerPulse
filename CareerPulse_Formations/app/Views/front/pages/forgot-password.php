@@ -1,14 +1,32 @@
-<main class="cp-section">
+<main class="cp-section cp-reset-page">
     <div class="cp-container cp-auth">
-        <div class="cp-panel">
-            <p class="cp-eyebrow">ESPACE ÉTUDIANT</p>
-            <h1>Mot de passe oublié</h1>
-
-            <div class="cp-reset-steps" aria-label="Étapes de réinitialisation">
-                <span class="cp-reset-step <?= $step === 'email' ? 'is-active' : 'is-done' ?>">1. E-mail</span>
-                <span class="cp-reset-step <?= $step === 'code' ? 'is-active' : ($step === 'reset' ? 'is-done' : '') ?>">2. Code 4 chiffres</span>
-                <span class="cp-reset-step <?= $step === 'reset' ? 'is-active' : '' ?>">3. Nouveau mot de passe</span>
+        <section class="cp-panel cp-reset-panel" aria-labelledby="reset-title">
+            <div class="cp-reset-header">
+                <span class="cp-reset-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        <rect x="5" y="10" width="14" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"/>
+                        <circle cx="12" cy="15.5" r="1.2" fill="currentColor"/>
+                    </svg>
+                </span>
+                <div>
+                    <p class="cp-eyebrow">ESPACE ÉTUDIANT</p>
+                    <h1 id="reset-title">Mot de passe oublié ?</h1>
+                </div>
             </div>
+            <p class="cp-reset-intro">Récupérez l’accès à votre compte en quelques étapes simples.</p>
+
+            <ol class="cp-reset-steps cp-reset-steps--<?= e($step) ?>" aria-label="Étapes de réinitialisation">
+                <li class="cp-reset-step <?= $step === 'email' ? 'is-active' : 'is-done' ?>" <?= $step === 'email' ? 'aria-current="step"' : '' ?>>
+                    <span class="cp-reset-step-index"><?= $step === 'email' ? '1' : '✓' ?></span><span class="cp-reset-step-label">E-mail</span>
+                </li>
+                <li class="cp-reset-step <?= $step === 'code' ? 'is-active' : ($step === 'reset' ? 'is-done' : '') ?>" <?= $step === 'code' ? 'aria-current="step"' : '' ?>>
+                    <span class="cp-reset-step-index"><?= $step === 'reset' ? '✓' : '2' ?></span><span class="cp-reset-step-label">Code</span>
+                </li>
+                <li class="cp-reset-step <?= $step === 'reset' ? 'is-active' : '' ?>" <?= $step === 'reset' ? 'aria-current="step"' : '' ?>>
+                    <span class="cp-reset-step-index">3</span><span class="cp-reset-step-label">Nouveau mot de passe</span>
+                </li>
+            </ol>
 
             <?php if (!empty($info)): ?>
                 <div class="cp-alert cp-alert--success cp-mt" role="status">
@@ -25,7 +43,7 @@
             <?php endif; ?>
 
             <?php if ($step === 'email'): ?>
-                <p class="cp-muted">Saisissez l’adresse e-mail de votre compte pour recevoir un code de vérification à 4 chiffres.</p>
+                <p class="cp-reset-copy">Saisissez l’adresse e-mail associée à votre compte. Nous vous enverrons un code de vérification à 4 chiffres.</p>
                 <form method="post" action="<?= e(route('forgot-password')) ?>" id="forgot-email-form" data-cp-validate novalidate>
                     <?= csrf_input() ?>
                     <input type="hidden" name="reset_action" value="send_code">
@@ -37,7 +55,7 @@
                 </form>
 
             <?php elseif ($step === 'code'): ?>
-                <p class="cp-muted">Saisissez le code à 4 chiffres envoyé à <strong><?= e($email) ?></strong>.</p>
+                <p class="cp-reset-copy">Saisissez le code à 4 chiffres envoyé à <strong><?= e($email) ?></strong>.</p>
                 <form method="post" action="<?= e(route('forgot-password')) ?>" id="forgot-code-form" novalidate>
                     <?= csrf_input() ?>
                     <input type="hidden" name="reset_action" value="verify_code">
@@ -62,7 +80,7 @@
                 <p class="cp-muted cp-small cp-auth-foot"><a href="<?= e(route('forgot-password', ['restart' => '1'])) ?>">Changer d’adresse e-mail</a></p>
 
             <?php elseif ($step === 'reset'): ?>
-                <p class="cp-muted">Code validé. Définissez votre nouveau mot de passe pour le compte ci-dessous.</p>
+                <p class="cp-reset-copy">Code validé ! Choisissez maintenant un nouveau mot de passe pour votre compte.</p>
                 <form method="post" action="<?= e(route('forgot-password')) ?>" id="forgot-reset-form" data-cp-validate novalidate>
                     <?= csrf_input() ?>
                     <input type="hidden" name="reset_action" value="reset_password">
@@ -84,6 +102,6 @@
             <?php endif; ?>
 
             <p class="cp-muted cp-small cp-auth-foot"><a href="<?= e(route('login')) ?>">← Retour à la connexion</a></p>
-        </div>
+        </section>
     </div>
 </main>
