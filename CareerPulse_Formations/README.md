@@ -129,6 +129,11 @@ Le module ajoute un CRUD administrateur des types et des offres, puis un catalog
 - Validation des saisies : longueurs et listes autorisées vérifiées en PHP, contrôle de saisie ajouté dans les formulaires avec validation.js, jeton CSRF sur chaque écriture.
 - Base déjà installée : importer database/migration_offres.sql dans phpMyAdmin. Nouvelle installation : database/formation.sql crée aussi les tables et insère des exemples de démonstration.
 
+## Gamification — points, niveaux, badges et récompenses
+
+Chaque formation terminée depuis l’espace étudiant rapporte 100 points, une seule fois. Les points font progresser l’étudiant dans cinq niveaux ; des badges sont débloqués après 1, 3, 5 et 10 formations. Des coupons de 5 % et 10 % se débloquent aux seuils prévus et l’administration peut valider leur utilisation dans Récompenses & coupons.
+
+Après avoir importé database/formation.sql, importer database/migration_gamification.sql dans phpMyAdmin pour activer les récompenses, sur une base nouvelle comme sur une base existante. Le parcours Mot de passe oublié par code e-mail est déjà inclus dans le module d’authentification.
 ## Architecture CSS du front-office (Chapitre 3 : Flexbox & Grid)
 - `careerpulse.css` : CSS3 pur, **sans Bootstrap**, approche **mobile-first** (`min-width: 576 / 768 / 1024 / 1200px`).
 - **Flexbox** : navbar, boutons, cartes formations (`flex: 1 0 auto`), pastilles, CTA, centrage des formulaires, footer sticky (`body` en colonne).

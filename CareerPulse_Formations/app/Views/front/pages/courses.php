@@ -59,6 +59,7 @@
             <div class="cp-grid-courses" id="courses-grid">
                 <?php foreach ($courses as $course): ?>
                     <?php $isEnrolled = in_array((int) $course->getId(), $enrolledIds, true); ?>
+                    <?php $isCompleted = in_array((int) $course->getId(), $completedIds, true); ?>
                     <?php $isLocked = in_array((int) $course->getId(), $lockedIds, true); ?>
                     <article class="cp-course-card cp-course-wrapper<?= $isLocked ? ' is-locked' : '' ?>"
                          data-locked="<?= $isLocked ? '1' : '0' ?>"
@@ -81,7 +82,9 @@
                         </div>
                         <div class="cp-course-action">
                             <a href="<?= e(route('course', ['id' => $course->getId()])) ?>" class="cp-btn <?= $isLocked ? 'cp-btn--outline' : 'cp-btn--primary' ?> cp-btn--sm cp-btn--block">Voir les détails</a>
-                            <?php if ($isEnrolled): ?>
+                            <?php if ($isCompleted): ?>
+                                <p class="cp-enrolled-note"><i class="bi bi-check2-circle" aria-hidden="true"></i> Formation terminée · points attribués</p>
+                            <?php elseif ($isEnrolled): ?>
                                 <p class="cp-enrolled-note"><i class="bi bi-check2-circle" aria-hidden="true"></i> Vous êtes inscrit</p>
                             <?php endif; ?>
                         </div>

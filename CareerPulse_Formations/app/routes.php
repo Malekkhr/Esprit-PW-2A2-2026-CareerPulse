@@ -38,6 +38,7 @@ return [
     'admin/offers'      => [Admin\OfferController::class, 'index'],
     'admin/offer-types' => [Admin\OfferTypeController::class, 'index'],
     'admin/categories'  => [Admin\CategoryController::class, 'index'],
+    'admin/rewards'     => [Admin\RewardController::class, 'index'],
 
     // CRUD utilisateurs + rôles (écritures : POST + CSRF uniquement)
     'admin/users'        => [Admin\UserController::class, 'index'],
