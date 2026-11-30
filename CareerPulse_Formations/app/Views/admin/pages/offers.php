@@ -15,6 +15,81 @@ $form = [
     'deadline' => old_input('deadline', $editingOffer?->getDeadline() ?? ''),
     'status' => old_input('status', $editingOffer?->getStatus() ?? 'Brouillon'),
 ];
+$tunisiaCities = [
+    'Agareb', 'Aïn Djeloula', 'Aïn Draham', 'Ariana', 'Azmour', 'Béja', 'Bekalta', 'Ben Arous', 'Ben Gardane',
+    'Beni Hassen', 'Beni Khiar', 'Beni Khalled', 'Bizerte', 'Bou Arada', 'Bou Hajla', 'Bou Mhel', 'Bou Salem',
+    'Bouficha', 'Bouhjar', 'Bou Merdes', 'Bou Argoub', 'Caroube', 'Carthage', 'Chebba', 'Chebika', 'Chenini Nahal',
+    'Dahmani', 'Dar Chaabane', 'Dar Allouch', 'Degache', 'Den Den', 'Djedeida', 'Djerba Ajim', 'Douar Hicher',
+    'Douz', 'El Alia', 'El Fahs', 'El Hamma', 'El Haouaria', 'El Jem', 'El Kef', 'El Mourouj', 'El Mida',
+    'Enfidha', 'Ettadhamen', 'Ezzahra', 'Fériana', 'Fouchana', 'Gabès', 'Gafsa', 'Ghardimaou', 'Ghar al Milh',
+    'Ghannouch', 'Ghomrassen', 'Gremda', 'Grombalia', 'Haffouz', 'Hammam Lif', 'Hammam Sousse', 'Hammamet',
+    'Jendouba', 'Jemmal', 'Jérissa', 'Kairouan', 'Kasserine', 'Kébili', 'Kelibia', 'Kerkennah', 'Kesra',
+    'Korbous', 'Korba', 'Ksibet el-Médiouni', 'Ksar Hellal', 'La Goulette', 'La Marsa', 'La Soukra', 'Le Bardo',
+    'Le Kram', 'Mahdia', 'Maktar', 'Mareth', 'Mateur', 'Medenine', 'Mégrine', 'Menzel Bourguiba', 'Menzel Bouzelfa',
+    'Menzel Chaker', 'Menzel Jemil', 'Menzel Temime', 'Menzel Farsi', 'Menzel Hayet', 'Menzel Ennour', 'Menzel Salem',
+    'Mdhila', 'Midoun', 'Moknine', 'Monastir', 'Mornag', 'Mornaguia', 'Moularès', 'Nabeul', 'Naassen', 'Nefta',
+    'Oued Ellil', 'Oued Melliz', 'Oueslatia', 'Radès', 'Raoued', 'Ras Jebel', 'Redeyef', 'Regueb', 'Remada',
+    'Sakiet Eddaier', 'Sakiet Ezzit', 'Sakiet Sidi Youssef', 'Sahline', 'Sayada', 'Sbiba', 'Sbikha', 'Sejnane',
+    'Sfax', 'Sidi Ali Ben Aoun', 'Sidi Bou Rouis', 'Sidi Bou Said', 'Sidi Bouzid', 'Sidi El Hani', 'Sidi Thabet',
+    'Siliana', 'Sousse', 'Sbeitla', 'Soliman', 'Sakiet Ezzit', 'Tajerouine', 'Tataouine', 'Tazarka', 'Téboulba',
+    'Tebourba', 'Téboursouk', 'Thala', 'Thyna', 'Tinja', 'Tozeur', 'Tunis', 'Zaghouan', 'Zarzis', 'Zéramdine',
+];
+$tunisiaCities = array_values(array_unique($tunisiaCities));
+$tunisiaCities = array_values(array_unique(array_merge($tunisiaCities, [
+    'Aousja', 'Bahra', 'Balta Bou Aouane', 'Bargou', 'Baten Ghzal', 'Bembla-Mnara', 'Bennane Bodheur',
+    'Bir Ali Ben Khalifa', 'Bir El Hafey', 'Bir Mcherga', 'Bir Lahmar', 'Borj El Amri', 'Bouchemma', 'Bou Hajla',
+    'Bouhjar', 'Bou Salem', 'Bou Argoub', 'Bou Merdes', 'Cebbala Ouled Asker', 'Chott Meriem', 'Chorbane',
+    'Dkhilet Toujane', 'El Achech', 'El Alia', 'El Aroussa', 'El Battan', 'El Bradâa', 'El Guettar', 'El Hamma du Jérid',
+    'El Hekaima', 'El Hencha', 'El Hichria', 'El Ksour', 'El Maâmoura', 'El Maâgoula', 'El Marja', 'El Nasr',
+    'El Oueslatia', 'Essouassi', 'Ghar al Milh', 'Ghezala', 'Ghraïba', 'Goubellat', 'Grimet-Hicher', 'Hadjeb',
+    'Habib Thameur Bouatouch', 'Haïdra', 'Hazeg-Ellouza', 'Hebira', 'Jebiniana', 'Jouaouda', 'Joumine',
+    'Kalaat Senan', 'Kalaat Khasba', 'Kalâa Kebira', 'Kalâa Seghira', 'Kalâat el-Andalous', 'Kettana', 'Kondar',
+    'Khniss', 'Ksibet Thrayet', 'Ksour Essef', 'Mahares', 'Mdhila', 'Melloulèche', 'Menzel Abderrahmane',
+    'Menzel Bouzaiane', 'Menzel Bouzelfa', 'Menzel Ennour', 'Menzel Fersi', 'Menzel Horr', 'Menzel Mehiri',
+    'Menzel Salem', 'Menzel Temime', 'Metline', 'Moularès', "M'saken", 'Nadhour', 'Nefza', 'Nebeur',
+    'Nouvelle Matmata', 'Oudhref', 'Ouchtata-Jmila', 'Ouabed-Khazanet', 'Ouled Chamekh', 'Ouled Haffouz',
+    'Raf Raf', 'Raqqada', 'Rejiche', 'Sahline Moôtmar', 'Sakiet Sidi Youssef', 'Sened', 'Sidi Alouane',
+    'Sidi Ameur', 'Sidi Bennour', 'Sidi Bou Ali', 'Sidi Bou Rouis', 'Sidi Djedidi', 'Sidi El Hani', 'Sidi Ismaïl',
+    'Sidi Makhlouf', 'Sidi Morched', 'Sidi Zid-Awled Moulahem', 'Slouguia', 'Smâr', 'Somâa', 'Souk Jedid',
+    'Souk Sebt', 'Tamerza', 'Takelsa', 'Tabarka', 'Tajerouine', 'Tazougrane-Boukrim-Zaouiet El Mgaies', 'Testour',
+    'Thibar', 'Touza', 'Touiref', 'Tlelsa', 'Utique', 'Zarat', 'Zelba', 'Zriba', 'Zaouiet Djedidi',
+    'Zaouiet Kontoch', 'Zaouiet Sousse', 'Zahret Medien', 'El Hachachna', 'El Amaiem', 'Saouaf', 'Menzel Kamel',
+    'Amiret El Fhoul', 'Amiret Touazra', 'Amiret Hajjaj', 'Cherahil', 'Menzel Hayet', 'Chraitia-Ksour',
+    'Sisseb-Driaat', 'Jehina', 'Aïn El Beïdha', 'Chaouachi', 'Abida', 'Moularès', 'El Ksar', 'Belkhir',
+    'Lalla', 'Sidi Aïch', 'Sidi Boubaker', 'Zannouch', 'Hazoua', 'Djemna', 'El Golâa', 'Souk Lahad',
+    'Bechli-Blidet-Jerssin', 'Bechri-Fatnassa', 'Faouar', 'Rjim Maatoug', 'Sidi Bou Said', 'Le Bardo',
+    'La Goulette', 'Le Kram', 'La Marsa', 'Carthage', 'Sidi Hassine', 'Mnihla', 'Kalâat el-Andalous',
+    'Mornag', 'Mohamedia', 'Khalidia', 'Hammam Chott', 'Hammam Lif', 'El Mourouj', 'Mégrine', 'Radès',
+    'Fondouk Jedid-Seltène', 'Chrifet-Boucharray', 'Bizerte', 'Aïn Draham', 'Oued Melliz', 'Sakiet Eddaïer',
+    'El Aïn', 'Thyna', 'El Alâa', 'Hajeb El Ayoun', 'Sers', 'Gaâfour', 'Maktar', 'Rouhia', 'Kesra',
+    'Bouficha', 'Ezzouhour', 'Ouerdanine', 'Zéramdine', 'Ghenada', 'Moknine', 'Téboulba', 'Ksar Hellal',
+    'Ksibet El Mediouni', 'Lemta', 'El Jem', 'Melloulèche', 'Sakiet Ezzit', 'Sakiet Eddaïer', 'Menzel Chaker',
+    'Mahares', 'Skhira', 'Medenine', 'Houmt El Souk', 'Midoun', 'Ajim', 'Ben Gardane', 'Zarzis',
+    'Ghomrassen', 'Dehiba', 'Remada', 'El Ksar', 'Redeyef', 'Metlaoui', 'El Guettar', 'Sened', 'Degache',
+    'El Hamma du Jérid', 'Nafta', 'Tamerza', 'Kébili', 'Douz', 'Foussana', 'Jedelienne', 'Thélepte',
+    'Magel Bel Abbès', 'Jilma', 'Cebbala Ouled Asker', 'Menzel Bouzaiane', 'Meknassy', 'Mezzouna', 'Regueb',
+    'Ouled Haffouz', 'Souk Jedid', 'Sidi Bouzid Ouest', 'Sidi Bouzid Est', 'El Hichria', 'Beni Khedache',
+    'Sidi Makhlouf', 'Houmt El Souk', 'Ben Gardane', 'Teboulbou', 'Kettana', 'Oudhref', 'Matmata',
+    'Nouvelle Matmata', 'Chenini Nahal', 'Ghannouch', 'Mareth', 'Zarat', 'Menzel El Habib', 'Smâr',
+    'Moularès', 'El Ksar', 'Belkhir', 'Lalla', 'Sidi Aïch', 'Sidi Boubaker', 'Zannouch', 'El Hamma',
+    'El Hamma du Jérid', 'Tamerza', 'Hazoua', 'Djemna', 'El Golâa', 'Souk Lahad', 'Faouar', 'Rjim Maatoug',
+    'Menzel Horr', 'El Maâmoura', 'Somâa', 'Zaouiet Djedidi', 'Chrifet-Boucharray', 'Sidi Djedidi',
+    'Fondouk Jedid-Seltène', 'Zriba', 'Nadhour', 'El Amaiem', 'Saouaf', 'Ouchtata-Jmila', 'Sidi Ismaïl',
+    'Slouguia', 'Thibar', 'Jouaouda', 'Souk Sebt', 'Khmairia', 'Aïn Sobh-Nadhour', 'Balta-Bou Aouane',
+    'Nebeur', 'Touiref', 'Sakiet Sidi Youssef', 'Tajerouine', 'Kalaat Senan', 'Kalâat Khasba', 'Jérissa',
+    'El Ksour', 'Dahmani', 'Sers', 'Bahra', 'El Marja', 'Zaafrane-Dir Kef', 'Gaâfour', 'El Krib',
+    'El Hababsa', 'Sidi Morched', 'Ksibet Thrayet', 'Zaouiet Sousse', 'Sidi Bou Ali', 'Hergla', 'Messaadine',
+    'Kondar', 'Chott Meriem', 'Grimet-Hicher', 'Khniss', 'Ouerdanine', 'Sahline Moôtmar', 'Sidi Ameur',
+    'Ghenada', 'Menzel Kamel', 'Zaouiet Kontoch', 'Bembla-Mnara', 'El Masdour', 'Sidi Bennour', 'Menzel Fersi',
+    'Amiret El Fhoul', 'Amiret Touazra', 'Amiret Hajjaj', 'Cherahil', 'Bennane Bodheur', 'Touza', 'Lemta',
+    'Bouhjar', 'Rejiche', 'Bou Merdes', 'Ouled Chamekh', 'Chorbane', 'Hebira', 'Essouassi', 'Kerker',
+    'Melloulèche', 'Sidi Alouane', 'Ksour Essef', 'El Bradâa', 'El Hekaima', 'Sidi Zid-Awled Moulahem',
+    'Tlelsa', 'Zelba', 'Chihia', 'Sakiet Eddaïer', 'El Aïn', 'Thyna', 'Ghraïba', 'Bir Ali Ben Khalifa',
+    'Skhira', 'Mahares', 'El Amra', 'El Nasr', 'Hadjeb', 'Hazeg-Ellouza', 'Nadhour-Sidi Ali Ben Abed',
+    'Ouabed-Khazanet', 'Sbikha', 'Oueslatia', 'Aïn Djeloula', 'El Alâa', 'Hajeb El Ayoun', 'Echrarda',
+    'Bou Hajla', 'Raqqada', 'Chraitia-Ksour', 'Sisseb-Driaat', 'Jehina', 'Aïn El Beïdha', 'Chaouachi', 'Abida',
+])));
+sort($tunisiaCities, SORT_NATURAL | SORT_FLAG_CASE);
 ?>
 <div class="mb-6">
     <p class="mb-2 text-xs font-bold uppercase tracking-[.16em] text-brand-600 dark:text-brand-400">OPPORTUNITÉS PROFESSIONNELLES</p>
@@ -49,7 +124,7 @@ $form = [
             </div>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div><label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="offer-company">Entreprise *</label><input class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="offer-company" name="company" value="<?= e($form['company']) ?>" maxlength="120" data-label="L’entreprise" data-v="required max" data-max="120" required></div>
-                <div><label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="offer-location">Lieu *</label><input class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="offer-location" name="location" value="<?= e($form['location']) ?>" maxlength="120" data-label="Le lieu" data-v="required max" data-max="120" required></div>
+                <div><label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="offer-location">Ville *</label><input class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="offer-location" name="location" value="<?= e($form['location']) ?>" list="tunisia-cities" maxlength="120" placeholder="Saisissez ou choisissez une ville" autocomplete="off" data-label="La ville" data-v="required max" data-max="120" required><datalist id="tunisia-cities"><?php foreach ($tunisiaCities as $city): ?><option value="<?= e($city) ?>"><?php endforeach; ?></datalist><p class="mt-1 text-xs text-gray-400">Tapez les premières lettres pour voir les suggestions, ou saisissez un autre lieu.</p></div>
             </div>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div><label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="offer-region">Région</label><input class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="offer-region" name="region" value="<?= e($form['region']) ?>" maxlength="100" placeholder="Ex. Grand Tunis, Sfax"></div>
