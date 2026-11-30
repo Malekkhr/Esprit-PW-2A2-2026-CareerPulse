@@ -93,11 +93,11 @@ trait OfferQueries
         }
 
         $sql = 'SELECT o.id, o.type_id, ot.name AS type_name, o.title, o.company, o.company_logo, o.location, o.region,
-                       o.work_mode, o.description, o.requirements, o.deadline, o.status, o.created_at
+                       o.work_mode, o.description, o.requirements, o.deadline, o.status, o.is_featured, o.created_at
                 FROM offers o
                 INNER JOIN offer_types ot ON ot.id = o.type_id'
             . ($where !== [] ? ' WHERE ' . implode(' AND ', $where) : '')
-            . ' ORDER BY o.created_at DESC, o.id DESC';
+            . ' ORDER BY o.is_featured DESC, o.created_at DESC, o.id DESC';
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
@@ -108,7 +108,7 @@ trait OfferQueries
     private function findOffer(int $id, bool $publicOnly = false): ?OfferModel
     {
         $sql = 'SELECT o.id, o.type_id, ot.name AS type_name, o.title, o.company, o.company_logo, o.location, o.region,
-                       o.work_mode, o.description, o.requirements, o.deadline, o.status, o.created_at
+                       o.work_mode, o.description, o.requirements, o.deadline, o.status, o.is_featured, o.created_at
                 FROM offers o
                 INNER JOIN offer_types ot ON ot.id = o.type_id
                 WHERE o.id = :id'
@@ -136,13 +136,13 @@ trait OfferQueries
     private function fetchFavoriteOffers(int $userId): array
     {
         $sql = 'SELECT o.id, o.type_id, ot.name AS type_name, o.title, o.company, o.company_logo, o.location, o.region,
-                       o.work_mode, o.description, o.requirements, o.deadline, o.status, o.created_at
+                       o.work_mode, o.description, o.requirements, o.deadline, o.status, o.is_featured, o.created_at
                 FROM offer_favorites fav
                 INNER JOIN offers o ON o.id = fav.offer_id
                 INNER JOIN offer_types ot ON ot.id = o.type_id
                 WHERE fav.user_id = :user_id AND o.status = \'Publiée\' AND ot.status = \'active\'
                   AND (o.deadline IS NULL OR o.deadline >= CURDATE())
-                ORDER BY fav.created_at DESC';
+                ORDER BY o.is_featured DESC, fav.created_at DESC';
         $stmt = $this->db->prepare($sql);
         $stmt->execute(['user_id' => $userId]);
 

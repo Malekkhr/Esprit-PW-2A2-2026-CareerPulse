@@ -127,11 +127,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const logoPreviewWrap = document.querySelector('#offer-logo-preview-wrap');
     const logoPreviewLabel = document.querySelector('#offer-logo-preview-label');
     const logoFileName = document.querySelector('#offer-logo-file-name');
+    const removeLogoInput = document.querySelector('#offer-remove-logo');
     let previewUrl = null;
     if (logoInput && logoPreview && logoPreviewWrap) {
         logoInput.addEventListener('change', () => {
             const file = logoInput.files?.[0];
             if (!file) return;
+            if (removeLogoInput) removeLogoInput.checked = false;
+            logoPreviewWrap.classList.remove('is-removing');
             if (previewUrl) URL.revokeObjectURL(previewUrl);
             previewUrl = URL.createObjectURL(file);
             logoPreview.src = previewUrl;
@@ -140,6 +143,22 @@ document.addEventListener('DOMContentLoaded', () => {
             if (logoFileName) logoFileName.textContent = file.name;
         });
     }
+    removeLogoInput?.addEventListener('change', () => {
+        if (!logoPreview || !logoPreviewWrap) return;
+        if (removeLogoInput.checked && logoInput) {
+            logoInput.value = '';
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+            logoPreview.src = logoPreview.dataset.savedLogo === '1' ? logoPreview.getAttribute('src') : '';
+            if (logoFileName) logoFileName.textContent = 'Remplacer le logo actuel';
+        }
+        logoPreviewWrap.classList.toggle('is-removing', removeLogoInput.checked);
+        if (logoPreviewLabel) {
+            logoPreviewLabel.textContent = removeLogoInput.checked
+                ? 'Le logo sera retiré lorsque vous enregistrerez l’offre.'
+                : 'Logo actuel — choisissez une image pour le remplacer.';
+        }
+    });
 
     document.querySelectorAll('[data-table-search]').forEach((input) => {
         const table = document.querySelector(input.dataset.tableSearch || '');
