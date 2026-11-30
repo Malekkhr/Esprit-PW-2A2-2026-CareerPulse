@@ -8,6 +8,7 @@ Sous-projet autonome extrait de **CareerPulse** conservant :
 ## Installation rapide (XAMPP / WAMP)
 1. Importer `database/formation.sql` dans **phpMyAdmin** (base `formation`).
    *Base déjà importée avec l'ancienne structure ?* Exécuter `database/migration_workshop.sql` **ou** supprimer la base puis réimporter.
+   Pour une base existante, exécuter aussi une seule fois `database/migration_consentement.sql` afin d’ajouter la date et la version du consentement d’inscription.
 2. Vérifier `config/database.php` (`host: localhost`, `name: formation`, `user: root`, `password: ''`).
 3. Lancer `Lancer_CareerPulse.bat` ou ouvrir `http://localhost/CareerPulse_Formations/index.php`.
 

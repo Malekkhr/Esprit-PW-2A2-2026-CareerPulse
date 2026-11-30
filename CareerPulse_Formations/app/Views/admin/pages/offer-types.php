@@ -28,11 +28,11 @@ $form = [
             </div>
             <div>
                 <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="offer-type-status">Statut</label>
-                <select class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="offer-type-status" name="status">
+                <select class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="offer-type-status" name="status" data-published-offers="<?= (int) ($publishedOfferCount ?? 0) ?>" data-current-status="<?= e($editingType?->getStatus() ?? 'active') ?>">
                     <option value="active" <?= $form['status'] === 'active' ? 'selected' : '' ?>>Actif</option>
                     <option value="inactive" <?= $form['status'] === 'inactive' ? 'selected' : '' ?>>Inactif</option>
                 </select>
-                <p class="mt-1 text-xs text-gray-400">Un type inactif ne peut plus être choisi et n’apparaît plus au public.</p>
+                <p class="mt-1 text-xs text-gray-400">Un type inactif ne peut plus être choisi et n’apparaît plus au public.<?php if ($editingType && $editingType->getOfferCount() > 0): ?> <?= (int) $editingType->getOfferCount() ?> offre(s) y sont rattachées.<?php endif; ?><?php if (($publishedOfferCount ?? 0) > 0): ?> <?= (int) $publishedOfferCount ?> offre(s) publiée(s) empêchent actuellement sa désactivation.<?php endif; ?></p>
             </div>
             <div class="flex gap-2">
                 <button class="flex-1 rounded-xl bg-brand-600 px-4 py-2.5 text-theme-sm font-semibold text-white hover:bg-brand-700" type="submit"><?= $editingType ? 'Enregistrer' : 'Créer le type' ?></button>

@@ -87,9 +87,11 @@ final class OfferTypeController extends AdminController
         }
 
         $editId = (int) ($_GET['edit'] ?? 0);
+        $editingType = $editId > 0 ? $this->findOfferType($editId) : null;
         $this->render('admin', 'offer-types', 'Gestion des types d’offres', 'admin/offer-types', [
             'offerTypes' => $this->fetchOfferTypes(),
-            'editingType' => $editId > 0 ? $this->findOfferType($editId) : null,
+            'editingType' => $editingType,
+            'publishedOfferCount' => $editingType !== null ? $this->countPublishedOffersForType($editId) : 0,
         ]);
     }
 }

@@ -21,6 +21,7 @@ return [
     'offers'           => [OfferController::class, 'index'],
     'offers/favorites' => [OfferController::class, 'favorites'],
     'register'         => [AuthController::class, 'registerPage'],
+    'register/check-availability' => [AuthController::class, 'checkRegistrationAvailability'],
     'login'            => [AuthController::class, 'loginPage'],
     'forgot-password'  => [AuthController::class, 'forgotPasswordPage'],
 

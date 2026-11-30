@@ -29,6 +29,7 @@ final class AuthController extends DatabaseController
     private const LOCKOUT_SECONDS = 300;
     /** Empreinte bcrypt factice : permet de faire un password_verify() même si l'e-mail n'existe pas (temps de réponse constant). */
     private const DUMMY_HASH = '$2y$10$8Q8RbTz.9OGHlaXJ6FM2KeZSaV4cBIMsGk6HCPcM1ywOaHdpY4aeq';
+    private const CONSENT_VERSION = '1.0';
 
     // ======================================================================
     // ÉTAT DE LA SESSION + CONTRÔLE DES RÔLES (méthodes statiques)
@@ -156,6 +157,32 @@ final class AuthController extends DatabaseController
         $this->render('front', 'register', 'Inscription', 'register', ['errors' => $errors, 'old' => $old]);
     }
 
+    /** Vérification de disponibilité à la saisie; la validation finale reste faite lors de l'inscription. */
+    public function checkRegistrationAvailability(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf((string) ($_POST['csrf_token'] ?? ''))) {
+            http_response_code(400);
+            echo json_encode(['available' => false, 'message' => 'Actualisez la page puis réessayez.']);
+            return;
+        }
+
+        $field = (string) ($_POST['field'] ?? '');
+        $value = trim((string) ($_POST['value'] ?? ''));
+        if ($field === 'username' && preg_match('/^[a-zA-Z0-9_\\-]{3,50}$/', $value)) {
+            $stmt = $this->db->prepare('SELECT 1 FROM users WHERE username = :value LIMIT 1');
+        } elseif ($field === 'email' && filter_var($value, FILTER_VALIDATE_EMAIL) && strlen($value) <= 150) {
+            $value = strtolower($value);
+            $stmt = $this->db->prepare('SELECT 1 FROM users WHERE email = :value LIMIT 1');
+        } else {
+            echo json_encode(['available' => false, 'message' => '']);
+            return;
+        }
+        $stmt->execute(['value' => $value]);
+        $available = $stmt->fetchColumn() === false;
+        echo json_encode(['available' => $available, 'message' => $available ? 'Disponible.' : 'Cette valeur est déjà utilisée.']);
+    }
+
     /** Valide, hache et enregistre. Retourne la liste des erreurs (vide = succès). */
     public function register(array $post): array
     {
@@ -215,7 +242,7 @@ final class AuthController extends DatabaseController
         $user->setRole('user'); // rôle forcé : aucune auto-promotion en admin possible
 
         try {
-            $this->insertUser($user);
+            $this->insertUser($user, ($post['consent'] ?? '') === '1');
         } catch (PDOException $e) {
             if ($e->getCode() === '23000') { // contrainte UNIQUE (course de concurrence)
                 return ['Cet e-mail ou ce nom d’utilisateur est déjà utilisé.'];
@@ -234,10 +261,10 @@ final class AuthController extends DatabaseController
         return (bool) $stmt->fetch();
     }
 
-    private function insertUser(UserModel $user): void
+    private function insertUser(UserModel $user, bool $consentAccepted): void
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO users (username, email, password, role, study) VALUES (:username, :email, :password, :role, :study)'
+            'INSERT INTO users (username, email, password, role, study, consent_at, consent_version) VALUES (:username, :email, :password, :role, :study, :consent_at, :consent_version)'
         );
         $stmt->execute([
             'username' => $user->getUsername(),
@@ -245,6 +272,8 @@ final class AuthController extends DatabaseController
             'password' => $user->getPassword(),
             'role' => $user->getRole(),
             'study' => $user->getStudy(),
+            'consent_at' => $consentAccepted ? date('Y-m-d H:i:s') : null,
+            'consent_version' => $consentAccepted ? self::CONSENT_VERSION : null,
         ]);
     }
 

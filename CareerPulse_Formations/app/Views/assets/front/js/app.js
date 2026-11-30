@@ -1,4 +1,95 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const normalizeText = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr');
+
+    // Suggestions de villes tunisiennes, recherchées sans tenir compte des accents.
+    const cityInput = document.getElementById('offer-location');
+    const citySuggestions = document.getElementById('offer-city-suggestions');
+    const regionInput = document.getElementById('offer-region');
+    if (cityInput && citySuggestions) {
+        let cities = [];
+        let regionByCity = {};
+        try {
+            cities = JSON.parse(cityInput.dataset.cityOptions || '[]');
+            const grouped = JSON.parse(cityInput.dataset.cityRegions || '{}');
+            Object.entries(grouped).forEach(([region, names]) => names.forEach((name) => { regionByCity[normalizeText(name)] = region; }));
+        } catch (_) { cities = []; }
+
+        const closeCities = () => {
+            citySuggestions.classList.add('hidden');
+            cityInput.setAttribute('aria-expanded', 'false');
+        };
+        const chooseCity = (city) => {
+            cityInput.value = city;
+            const matchedRegion = regionByCity[normalizeText(city)];
+            if (regionInput && matchedRegion) {
+                regionInput.value = matchedRegion;
+                regionInput.dataset.autofilled = 'true';
+            } else if (regionInput && regionInput.dataset.autofilled === 'true') {
+                regionInput.value = '';
+                delete regionInput.dataset.autofilled;
+            }
+            cityInput.dispatchEvent(new Event('change', { bubbles: true }));
+            closeCities();
+        };
+        const renderCities = () => {
+            const query = normalizeText(cityInput.value.trim());
+            citySuggestions.replaceChildren();
+            if (!query) { closeCities(); return; }
+            const matches = cities.filter((city) => normalizeText(city).startsWith(query)).slice(0, 12);
+            matches.forEach((city) => {
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.className = 'block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 focus:bg-gray-100 dark:text-gray-100 dark:hover:bg-gray-800';
+                option.setAttribute('role', 'option');
+                option.textContent = city;
+                option.addEventListener('mousedown', (event) => event.preventDefault());
+                option.addEventListener('click', () => chooseCity(city));
+                citySuggestions.append(option);
+            });
+            citySuggestions.classList.toggle('hidden', matches.length === 0);
+            cityInput.setAttribute('aria-expanded', String(matches.length > 0));
+        };
+        cityInput.addEventListener('input', renderCities);
+        cityInput.addEventListener('focus', renderCities);
+        cityInput.addEventListener('change', () => {
+            const matchedRegion = regionByCity[normalizeText(cityInput.value.trim())];
+            if (regionInput && matchedRegion) {
+                regionInput.value = matchedRegion;
+                regionInput.dataset.autofilled = 'true';
+            } else if (regionInput && regionInput.dataset.autofilled === 'true') {
+                regionInput.value = '';
+                delete regionInput.dataset.autofilled;
+            }
+        });
+        document.addEventListener('click', (event) => {
+            if (!citySuggestions.contains(event.target) && event.target !== cityInput) closeCities();
+        });
+    }
+
+    // Afficher/masquer les mots de passe sans modifier leur valeur.
+    document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const input = document.getElementById(button.dataset.passwordToggle);
+            if (!input) return;
+            const reveal = input.type === 'password';
+            input.type = reveal ? 'text' : 'password';
+            button.textContent = reveal ? 'Masquer' : 'Afficher';
+            button.setAttribute('aria-pressed', String(reveal));
+            button.setAttribute('aria-label', `${reveal ? 'Masquer' : 'Afficher'} ${input.id === 'password' ? 'le mot de passe' : 'la confirmation du mot de passe'}`);
+        });
+    });
+
+    // Confirmation explicite avant de masquer un type qui a des offres publiées.
+    const offerTypeStatus = document.getElementById('offer-type-status');
+    if (offerTypeStatus) {
+        offerTypeStatus.addEventListener('change', () => {
+            const count = Number(offerTypeStatus.dataset.publishedOffers || 0);
+            if (offerTypeStatus.value === 'inactive' && offerTypeStatus.dataset.currentStatus === 'active' && count > 0) {
+                const confirmed = window.confirm(`Ce type a ${count} offre(s) publiée(s). Les visiteurs ne les verront plus si vous le désactivez. Continuer ?`);
+                if (!confirmed) offerTypeStatus.value = 'active';
+            }
+        });
+    }
     // Validation côté navigateur des formulaires qui portent data-cp-validate.
     // Le contrôleur PHP répète les mêmes contrôles : le JavaScript ne remplace
     // jamais la validation serveur, car il peut être désactivé ou contourné.
@@ -252,6 +343,42 @@ document.addEventListener('DOMContentLoaded', () => {
                 return setError('consent', '');
             },
         };
+
+        const csrfInput = registerForm.querySelector('input[name="csrf_token"]');
+        const availabilityChecks = {};
+        const checkAvailability = async (id) => {
+            const input = field(id);
+            const status = document.getElementById(`${id}-availability`);
+            if (!input || !status || !validators[id]()) { if (status) status.textContent = ''; return; }
+            const value = input.value.trim();
+            const prior = availabilityChecks[id];
+            if (prior) prior.abort();
+            const controller = new AbortController();
+            availabilityChecks[id] = controller;
+            status.textContent = 'Vérification…';
+            status.classList.remove('is-available', 'is-unavailable');
+            try {
+                const body = new URLSearchParams({ field: id, value, csrf_token: csrfInput ? csrfInput.value : '' });
+                const response = await fetch(registerForm.dataset.availabilityUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'Accept': 'application/json' }, body, signal: controller.signal });
+                const result = await response.json();
+                if (availabilityChecks[id] !== controller) return;
+                status.textContent = result.message || '';
+                status.classList.toggle('is-available', result.available === true);
+                status.classList.toggle('is-unavailable', result.available === false && result.message !== '');
+                if (result.available === false && result.message) setError(id, result.message);
+            } catch (error) {
+                if (error.name !== 'AbortError' && availabilityChecks[id] === controller) status.textContent = 'Disponibilité vérifiée lors de la création du compte.';
+            }
+        };
+
+        ['username', 'email'].forEach((id) => {
+            field(id).addEventListener('blur', () => checkAvailability(id));
+            field(id).addEventListener('input', () => {
+                const status = document.getElementById(`${id}-availability`);
+                if (availabilityChecks[id]) availabilityChecks[id].abort();
+                if (status) { status.textContent = ''; status.classList.remove('is-available', 'is-unavailable'); }
+            });
+        });
 
         // Validation en direct : à la saisie, et à la sortie du champ
         Object.keys(validators).forEach((id) => {
