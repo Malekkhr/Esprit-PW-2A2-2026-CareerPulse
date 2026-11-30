@@ -4,7 +4,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Suggestions de villes tunisiennes, recherchées sans tenir compte des accents.
     const cityInput = document.getElementById('offer-location');
     const citySuggestions = document.getElementById('offer-city-suggestions');
+    const cityDropdownToggle = document.querySelector('[data-city-dropdown-toggle]');
     const regionInput = document.getElementById('offer-region');
+    const regionDropdownToggle = document.querySelector('[data-region-dropdown-toggle]');
     if (cityInput && citySuggestions) {
         let cities = [];
         let regionByCity = {};
@@ -17,6 +19,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const closeCities = () => {
             citySuggestions.classList.add('hidden');
             cityInput.setAttribute('aria-expanded', 'false');
+            if (cityDropdownToggle) cityDropdownToggle.setAttribute('aria-expanded', 'false');
+            const chevron = cityDropdownToggle?.querySelector('[data-chevron="city"]');
+            if (chevron) chevron.classList.remove('rotate-180');
         };
         const chooseCity = (city) => {
             cityInput.value = city;
@@ -48,9 +53,19 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             citySuggestions.classList.toggle('hidden', matches.length === 0);
             cityInput.setAttribute('aria-expanded', String(matches.length > 0));
+            if (cityDropdownToggle) cityDropdownToggle.setAttribute('aria-expanded', String(matches.length > 0));
+            const chevron = cityDropdownToggle?.querySelector('[data-chevron="city"]');
+            if (chevron) chevron.classList.toggle('rotate-180', matches.length > 0);
         };
         cityInput.addEventListener('input', renderCities);
         cityInput.addEventListener('focus', renderCities);
+        if (cityDropdownToggle) {
+            cityDropdownToggle.addEventListener('mousedown', (event) => event.preventDefault());
+            cityDropdownToggle.addEventListener('click', () => {
+                if (cityInput.getAttribute('aria-expanded') === 'true') closeCities();
+                else { cityInput.focus(); renderCities(); }
+            });
+        }
         cityInput.addEventListener('change', () => {
             const matchedRegion = regionByCity[normalizeText(cityInput.value.trim())];
             if (regionInput && matchedRegion) {
@@ -62,7 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
         document.addEventListener('click', (event) => {
-            if (!citySuggestions.contains(event.target) && event.target !== cityInput) closeCities();
+            if (!citySuggestions.contains(event.target) && event.target !== cityInput && !cityDropdownToggle?.contains(event.target)) closeCities();
         });
     }
 
@@ -74,6 +89,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const closeRegions = () => {
             regionSuggestions.classList.add('hidden');
             regionInput.setAttribute('aria-expanded', 'false');
+            if (regionDropdownToggle) regionDropdownToggle.setAttribute('aria-expanded', 'false');
+            const chevron = regionDropdownToggle?.querySelector('[data-chevron="region"]');
+            if (chevron) chevron.classList.remove('rotate-180');
         };
         const renderRegions = () => {
             const query = normalizeText(regionInput.value.trim());
@@ -95,11 +113,21 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             regionSuggestions.classList.toggle('hidden', matches.length === 0);
             regionInput.setAttribute('aria-expanded', String(matches.length > 0));
+            if (regionDropdownToggle) regionDropdownToggle.setAttribute('aria-expanded', String(matches.length > 0));
+            const chevron = regionDropdownToggle?.querySelector('[data-chevron="region"]');
+            if (chevron) chevron.classList.toggle('rotate-180', matches.length > 0);
         };
         regionInput.addEventListener('focus', renderRegions);
         regionInput.addEventListener('input', renderRegions);
+        if (regionDropdownToggle) {
+            regionDropdownToggle.addEventListener('mousedown', (event) => event.preventDefault());
+            regionDropdownToggle.addEventListener('click', () => {
+                if (regionInput.getAttribute('aria-expanded') === 'true') closeRegions();
+                else { regionInput.focus(); renderRegions(); }
+            });
+        }
         document.addEventListener('click', (event) => {
-            if (!regionSuggestions.contains(event.target) && event.target !== regionInput) closeRegions();
+            if (!regionSuggestions.contains(event.target) && event.target !== regionInput && !regionDropdownToggle?.contains(event.target)) closeRegions();
         });
     }
 
