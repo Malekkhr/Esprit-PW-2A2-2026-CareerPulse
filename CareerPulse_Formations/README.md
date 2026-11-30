@@ -49,6 +49,15 @@ Backoffice, réservé au rôle `admin` (contrôle refait en base à chaque requ�
 
 **Côté utilisateur (frontoffice)** : `profile` permet aussi de changer son mot de passe (mot de passe actuel exigé, `session_regenerate_id` ensuite). La déconnexion se fait en **POST + CSRF** (formulaire), plus par simple lien.
 
+### Profil utilisateur (mise à jour du compte)
+
+- Route `profile` : réservée à un utilisateur connecté (`AuthController::requireAuth()`).
+- `app/Controllers/ProfileController.php` charge le compte connecté depuis la session, valide les champs côté PHP et met à jour uniquement ce compte avec une requête PDO préparée.
+- `app/Views/front/pages/profile.php` affiche les champs personnels, les formations suivies et le formulaire facultatif de changement de mot de passe.
+- `app/Views/assets/front/js/app.js` valide les règles déclarées par le formulaire (`data-cp-validate`) côté navigateur : nom, e-mail, longueurs, mot de passe et confirmation. La validation PHP demeure obligatoire.
+- Pour changer le mot de passe, il faut fournir le mot de passe actuel; le nouveau est haché avec `password_hash()`, puis l’identifiant de session est renouvelé.
+- Le formulaire de profil inclut un jeton CSRF. Les valeurs sont échappées à l’affichage avec `e()`.
+
 ### Tests rapides (gestion des utilisateurs)
 - **Autorisation** : connecté en `etudiant`, ouvrir `index.php?action=admin/users` (ou `/create`, `/edit`) → page 403 ; déconnecté → redirection vers la connexion.
 - **Create** : ajouter un utilisateur avec un e-mail déjà pris → message « déjà utilisé » ; mot de passe `abc` → erreurs de validation.
@@ -137,7 +146,7 @@ Chaque formation terminée depuis l’espace étudiant rapporte 100 points, une 
 
 Après avoir importé database/formation.sql, importer database/migration_gamification.sql dans phpMyAdmin pour activer les récompenses, sur une base nouvelle comme sur une base existante. Le parcours Mot de passe oublié par code e-mail est déjà inclus dans le module d’authentification.
 
-Pour l’envoi réel des codes, créer `config/mail.local.php` dans `CareerPulse_Formations` (le nom historique `mail.local.php.php` est aussi reconnu) avec une configuration PHP qui retourne les clés `host`, `port`, `encryption`, `username`, `password`, `from_email` et `from_name`. Pour Gmail : `smtp.gmail.com`, port `587`, chiffrement `tls`, adresse Gmail pour `username` et `from_email`, et mot de passe d’application Google pour `password`. Ce fichier est ignoré par Git et ne doit pas être envoyé sur GitHub. Sans fichier SMTP, le code reste disponible uniquement dans `storage/logs/mail_codes.log` en local.
+Pour activer l’envoi réel des codes, depuis `CareerPulse_Formations`, copiez `config/mail.example.php` vers `config/mail.local.php`, puis renseignez votre adresse Gmail et votre mot de passe d’application Google. Le modèle utilise `smtp.gmail.com`, port `465` avec chiffrement `ssl` ; si ce port est bloqué sur votre réseau, essayez le port `587` avec `tls`. Le fichier `mail.local.php` (ou l’ancien nom `mail.local.php.php`) est ignoré par Git : ne publiez jamais votre mot de passe. Sans configuration locale, le code est écrit dans `storage/logs/mail_codes.log` et aucun e-mail n’est envoyé.
 ## Architecture CSS du front-office (Chapitre 3 : Flexbox & Grid)
 - `careerpulse.css` : CSS3 pur, **sans Bootstrap**, approche **mobile-first** (`min-width: 576 / 768 / 1024 / 1200px`).
 - **Flexbox** : navbar, boutons, cartes formations (`flex: 1 0 auto`), pastilles, CTA, centrage des formulaires, footer sticky (`body` en colonne).
