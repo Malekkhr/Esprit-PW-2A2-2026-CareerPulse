@@ -98,9 +98,59 @@ body { font-family: Arial, Helvetica, sans-serif; }
 @media (min-width: 1280px) {
     #main-content:has(.cp-admin-offers-grid) { max-width: none; }
     .cp-admin-offers-grid {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        grid-template-columns: minmax(390px, .9fr) minmax(0, 1.8fr);
         align-items: start;
     }
+}
+
+/* Formulaire offres : contrôles autonomes, indépendants des utilitaires Tailwind. */
+.cp-offer-field { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.cp-offer-field > label:first-child { display: block; margin: 0 0 2px; color: #667085; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.cp-offer-help { margin: 0; color: #98a2b3; font-size: 12px; line-height: 1.45; }
+.cp-offer-combo { position: relative; z-index: 1; }
+.cp-offer-combo:focus-within { z-index: 20; }
+.cp-offer-combo__control { position: relative; width: 100%; }
+.cp-offer-combo__control input { box-sizing: border-box; display: block; width: 100%; min-width: 0; height: 48px; padding: 10px 48px 10px 14px; border: 1px solid #d0d5dd; border-radius: 12px; background: #fff; color: #101828; font: inherit; font-size: 15px; }
+.cp-offer-combo__control input:focus { outline: 2px solid rgba(31,61,43,.22); border-color: #1f3d2b; }
+.cp-offer-combo__toggle { position: absolute; top: 5px; right: 5px; bottom: 5px; display: grid; width: 38px; height: auto; padding: 0; place-items: center; border: 0; border-radius: 8px; background: transparent; color: #667085; cursor: pointer; }
+.cp-offer-combo__toggle:hover, .cp-offer-combo__toggle:focus-visible { background: #f2f4f7; outline: 2px solid rgba(31,61,43,.25); }
+.cp-offer-combo__toggle svg { display: block; width: 20px; height: 20px; transition: transform .16s ease; }
+.cp-offer-combo__toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.cp-offer-suggestions { position: absolute; top: calc(100% + 4px); right: 0; left: 0; z-index: 40; max-height: 230px; overflow: auto; padding: 4px; border: 1px solid #d0d5dd; border-radius: 12px; background: #fff; box-shadow: 0 12px 28px rgba(16,24,40,.16); }
+.cp-offer-suggestions[hidden] { display: none !important; }
+.cp-offer-suggestions__option { display: block; width: 100%; padding: 9px 11px; border: 0; border-radius: 8px; background: transparent; color: #344054; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.cp-offer-suggestions__option:hover, .cp-offer-suggestions__option:focus-visible { outline: 0; background: #edf3ee; color: #0f2a1d; }
+.cp-offer-logo-field { width: 100%; margin-top: 2px; }
+.cp-offer-file-input { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0,0,0,0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; }
+.cp-offer-upload { box-sizing: border-box; display: grid !important; width: 100%; min-width: 0; min-height: 78px; grid-template-columns: 42px minmax(0,1fr) auto; align-items: center; gap: 12px; margin: 0 !important; padding: 12px 14px; border: 1px dashed #cbd5cf; border-radius: 12px; background: #f8faf8; color: #1d2939; cursor: pointer; text-transform: none !important; letter-spacing: normal !important; }
+.cp-offer-upload:hover { border-color: #1f3d2b; background: #edf3ee; }
+.cp-offer-file-input:focus-visible + .cp-offer-upload { outline: 3px solid rgba(31,61,43,.24); outline-offset: 2px; }
+.cp-offer-upload__icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 11px; background: #fff; color: #1f3d2b; }
+.cp-offer-upload__icon svg { width: 22px; height: 22px; }
+.cp-offer-upload__copy { display: block; min-width: 0; }
+.cp-offer-upload__copy strong { display: block; overflow: hidden; color: #1d2939; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.cp-offer-upload__copy small { display: block; margin-top: 4px; color: #667085; font-size: 12px; line-height: 1.35; }
+.cp-offer-upload__button { display: inline-flex; align-items: center; justify-content: center; padding: 9px 12px; border-radius: 9px; background: #1f3d2b; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+#offer-logo-preview-wrap { box-sizing: border-box; width: 100%; min-width: 0; }
+#offer-logo-preview-label { min-width: 0; overflow-wrap: anywhere; }
+.cp-offers-table { min-width: 1160px !important; table-layout: auto; }
+.cp-offers-table th { white-space: nowrap; }
+.cp-offers-table td { vertical-align: middle; }
+.cp-offers-table td:first-child { min-width: 190px; max-width: 240px; }
+.cp-offers-table td:nth-child(2) { min-width: 225px; }
+.cp-offers-table td:nth-child(4), .cp-offers-table td:nth-child(5), .cp-offers-table td:nth-child(6) { white-space: nowrap; }
+.cp-offers-table td:last-child > div { flex-wrap: nowrap; white-space: nowrap; }
+.dark .cp-offer-combo__control input { border-color: #344054; background: #101828; color: #fff; }
+.dark .cp-offer-suggestions { border-color: #344054; background: #101828; }
+.dark .cp-offer-suggestions__option { color: #e4e7ec; }
+.dark .cp-offer-suggestions__option:hover, .dark .cp-offer-suggestions__option:focus-visible { background: #1d2939; }
+.dark .cp-offer-upload { border-color: #344054; background: #101828; color: #fff; }
+.dark .cp-offer-upload__copy strong { color: #fff; }
+.dark .cp-offer-upload__icon { background: #1d2939; color: #a6c5ad; }
+@media (max-width: 639px) {
+    .cp-offer-upload { grid-template-columns: 38px minmax(0,1fr); gap: 10px; }
+    .cp-offer-upload__icon { width: 38px; height: 38px; }
+    .cp-offer-upload__button { grid-column: 2; justify-self: start; }
 }
 
 /* ------------------------------------------------------------------
