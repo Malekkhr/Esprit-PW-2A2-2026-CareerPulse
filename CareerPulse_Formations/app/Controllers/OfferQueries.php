@@ -12,7 +12,7 @@ trait OfferQueries
     /** Ferme en base les offres publiées dont la date limite est passée. */
     private function closeExpiredOffers(): void
     {
-        $this->db->exec("UPDATE offers SET status = 'Clôturée' WHERE status = 'Publiée' AND deadline IS NOT NULL AND deadline < CURDATE()");
+        $this->db->exec("UPDATE offers SET status = 'Clôturée' WHERE status = 'Publiée' AND deadline >= '1000-01-01' AND deadline < CURDATE()");
     }
 
     /** @return OfferTypeModel[] */

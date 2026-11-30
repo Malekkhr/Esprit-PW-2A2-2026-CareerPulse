@@ -49,7 +49,7 @@ final class OfferModel
     public function setWorkMode(string $workMode): void { $this->workMode = $workMode; }
     public function setDescription(string $description): void { $this->description = $description; }
     public function setRequirements(string $requirements): void { $this->requirements = $requirements; }
-    public function setDeadline(string $deadline): void { $this->deadline = $deadline; }
+    public function setDeadline(string $deadline): void { $this->deadline = in_array($deadline, ['', '0000-00-00'], true) ? '' : $deadline; }
     public function setStatus(string $status): void { $this->status = $status; }
     public function setFeatured(bool $featured): void { $this->featured = $featured; }
     public function setCreatedAt(string $createdAt): void { $this->createdAt = $createdAt; }
