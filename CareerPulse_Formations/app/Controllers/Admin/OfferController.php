@@ -78,6 +78,11 @@ final class OfferController extends AdminController
                 redirect_to('admin/offers', $action === 'update' && $id > 0 ? ['edit' => $id] : []);
             }
 
+            // Une date limite vide doit rester NULL en base, sinon MySQL peut la convertir en 0000-00-00.
+            if ($payload['deadline'] === '') {
+                $payload['deadline'] = null;
+            }
+
             $newLogoPath = $this->storeUploadedLogo();
             if ($newLogoPath !== null) {
                 $payload['company_logo'] = $newLogoPath;
