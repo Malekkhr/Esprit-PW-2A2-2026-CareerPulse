@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS users (
     quiz_score TINYINT UNSIGNED NULL,                             -- nombre de bonnes réponses au quiz
     quiz_taken_at DATETIME NULL,
     status     ENUM('active','suspended') NOT NULL DEFAULT 'active',
+    consent_at DATETIME NULL,
+    consent_version VARCHAR(20) NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

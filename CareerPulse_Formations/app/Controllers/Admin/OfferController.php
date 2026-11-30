@@ -14,6 +14,7 @@ final class OfferController extends AdminController
 
     public function index(): void
     {
+        $this->closeExpiredOffers();
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && $this->postIsValid()) {
             $action = (string) ($_POST['action'] ?? '');
             $id = (int) ($_POST['offer_id'] ?? 0);

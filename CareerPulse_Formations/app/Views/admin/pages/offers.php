@@ -90,6 +90,32 @@ $tunisiaCities = array_values(array_unique(array_merge($tunisiaCities, [
     'Bou Hajla', 'Raqqada', 'Chraitia-Ksour', 'Sisseb-Driaat', 'Jehina', 'Aïn El Beïdha', 'Chaouachi', 'Abida',
 ])));
 sort($tunisiaCities, SORT_NATURAL | SORT_FLAG_CASE);
+$tunisiaCityRegions = [
+    'Tunis' => ['Tunis', 'Le Bardo', 'Le Kram', 'La Goulette', 'La Marsa', 'Carthage', 'Sidi Bou Said', 'Sidi Hassine'],
+    'Ariana' => ['Ariana', 'La Soukra', 'Raoued', 'Ettadhamen', 'Mnihla', 'Sidi Thabet', 'Kalâat el-Andalous'],
+    'Ben Arous' => ['Ben Arous', 'El Mourouj', 'Ezzahra', 'Mégrine', 'Radès', 'Mornag', 'Fouchana', 'Hammam Lif', 'Hammam Chott', 'Bou Mhel', 'Naassen'],
+    'Manouba' => ['Manouba', 'Den Den', 'Djedeida', 'Douar Hicher', 'Oued Ellil', 'Tebourba', 'Mornaguia', 'Borj El Amri'],
+    'Nabeul' => ['Nabeul', 'Hammamet', 'Kelibia', 'Kélibia', 'Korba', 'Menzel Temime', 'Grombalia', 'Soliman', 'Bouficha', 'El Haouaria', 'Dar Chaabane', 'Beni Khiar', 'Menzel Bouzelfa'],
+    'Zaghouan' => ['Zaghouan', 'Zriba', 'Nadhour', 'El Fahs', 'Bir Mcherga', 'Saouaf'],
+    'Bizerte' => ['Bizerte', 'Menzel Bourguiba', 'Mateur', 'Ras Jebel', 'Ghar al Milh', 'Sejnane', 'El Alia', 'Menzel Jemil', 'Tinja', 'Ghezala', 'Utique'],
+    'Béja' => ['Béja', 'Testour', 'Téboursouk', 'Nefza', 'Goubellat', 'Amdoun'],
+    'Jendouba' => ['Jendouba', 'Aïn Draham', 'Tabarka', 'Ghardimaou', 'Oued Melliz', 'Bou Salem', 'Balta Bou Aouane'],
+    'Le Kef' => ['El Kef', 'Dahmani', 'Tajerouine', 'Jérissa', 'Sakiet Sidi Youssef', 'Nebeur', 'Kalaat Senan', 'Kalaat Khasba'],
+    'Siliana' => ['Siliana', 'Maktar', 'Kesra', 'Bargou', 'Gaâfour', 'El Aroussa', 'Sers', 'Rouhia'],
+    'Sousse' => ['Sousse', 'Hammam Sousse', 'Kalâa Kebira', 'Kalâa Seghira', 'M’saken', "M'saken", 'Enfidha', 'Hergla', 'Kondar', 'Chott Meriem', 'Akouda'],
+    'Monastir' => ['Monastir', 'Jemmal', 'Moknine', 'Ksar Hellal', 'Téboulba', 'Sahline', 'Sayada', 'Bembla-Mnara', 'Bekalta', 'Zéramdine', 'Ouerdanine'],
+    'Mahdia' => ['Mahdia', 'El Jem', 'Ksour Essef', 'Melloulèche', 'Sidi Alouane', 'Chebba', 'Bou Merdes', 'Chorbane', 'Essouassi', 'Hebira'],
+    'Sfax' => ['Sfax', 'Sakiet Eddaier', 'Sakiet Ezzit', 'Thyna', 'Menzel Chaker', 'Mahares', 'Bir Ali Ben Khalifa', 'Jebiniana', 'El Hencha', 'Ghraïba', 'Skhira', 'Agareb'],
+    'Kairouan' => ['Kairouan', 'Bou Hajla', 'Sbikha', 'Oueslatia', 'Haffouz', 'Hajeb El Ayoun', 'Echrarda', 'Aïn Djeloula'],
+    'Kasserine' => ['Kasserine', 'Sbeitla', 'Thala', 'Fériana', 'Foussana', 'Jedelienne', 'Haïdra', 'Sbiba', 'Magel Bel Abbès'],
+    'Sidi Bouzid' => ['Sidi Bouzid', 'Regueb', 'Jilma', 'Meknassy', 'Mezzouna', 'Ouled Haffouz', 'Souk Jedid', 'Bir El Hafey'],
+    'Gafsa' => ['Gafsa', 'Moularès', 'Redeyef', 'Metlaoui', 'El Guettar', 'Mdhila', 'Sened', 'Belkhir', 'Lalla'],
+    'Tozeur' => ['Tozeur', 'Nefta', 'Degache', 'Tamerza', 'Hazoua'],
+    'Kébili' => ['Kébili', 'Douz', 'Souk Lahad', 'Faouar', 'Djemna'],
+    'Gabès' => ['Gabès', 'Mareth', 'El Hamma', 'Ghannouch', 'Matmata', 'Nouvelle Matmata', 'Oudhref', 'Menzel El Habib', 'Zarat'],
+    'Médenine' => ['Medenine', 'Médénine', 'Houmt El Souk', 'Midoun', 'Djerba Ajim', 'Ajim', 'Ben Gardane', 'Zarzis', 'Beni Khedache', 'Sidi Makhlouf'],
+    'Tataouine' => ['Tataouine', 'Ghomrassen', 'Remada', 'Dehiba', 'Bir Lahmar'],
+];
 ?>
 <div class="mb-6">
     <p class="mb-2 text-xs font-bold uppercase tracking-[.16em] text-brand-600 dark:text-brand-400">OPPORTUNITÉS PROFESSIONNELLES</p>
@@ -124,7 +150,7 @@ sort($tunisiaCities, SORT_NATURAL | SORT_FLAG_CASE);
             </div>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div><label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="offer-company">Entreprise *</label><input class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="offer-company" name="company" value="<?= e($form['company']) ?>" maxlength="120" data-label="L’entreprise" data-v="required max" data-max="120" required></div>
-                <div><label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="offer-location">Ville *</label><input class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="offer-location" name="location" value="<?= e($form['location']) ?>" list="tunisia-cities" maxlength="120" placeholder="Saisissez ou choisissez une ville" autocomplete="off" data-label="La ville" data-v="required max" data-max="120" required><datalist id="tunisia-cities"><?php foreach ($tunisiaCities as $city): ?><option value="<?= e($city) ?>"><?php endforeach; ?></datalist><p class="mt-1 text-xs text-gray-400">Tapez les premières lettres pour voir les suggestions, ou saisissez un autre lieu.</p></div>
+                <div class="relative"><label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="offer-location">Ville *</label><input class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="offer-location" name="location" value="<?= e($form['location']) ?>" maxlength="120" placeholder="Saisissez ou choisissez une ville" autocomplete="off" data-label="La ville" data-v="required max" data-max="120" data-city-options="<?= e(json_encode($tunisiaCities, JSON_UNESCAPED_UNICODE)) ?>" data-city-regions="<?= e(json_encode($tunisiaCityRegions, JSON_UNESCAPED_UNICODE)) ?>" aria-autocomplete="list" aria-controls="offer-city-suggestions" aria-expanded="false" required><div id="offer-city-suggestions" class="absolute z-30 mt-1 hidden max-h-56 w-full overflow-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-gray-700 dark:bg-gray-900" role="listbox" aria-label="Suggestions de villes"></div><p class="mt-1 text-xs text-gray-400">Suggestions filtrées sans tenir compte des accents ; vous pouvez aussi saisir une autre ville.</p></div>
             </div>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div><label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="offer-region">Région</label><input class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="offer-region" name="region" value="<?= e($form['region']) ?>" maxlength="100" placeholder="Ex. Grand Tunis, Sfax"></div>

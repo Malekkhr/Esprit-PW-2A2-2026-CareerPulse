@@ -75,6 +75,7 @@ final class OfferController extends DatabaseController
 
     private function renderOffersPage(bool $favoritesOnly): void
     {
+        $this->closeExpiredOffers();
         $offerId = (int) ($_GET['id'] ?? 0);
         $types = $this->fetchOfferTypes(true);
         $isAuthenticated = AuthController::isAuthenticated();

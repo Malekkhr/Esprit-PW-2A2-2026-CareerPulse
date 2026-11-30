@@ -9,6 +9,12 @@ use CareerPulse\Models\OfferTypeModel;
 /** Requêtes PDO préparées et jointures partagées par les vues front et back. */
 trait OfferQueries
 {
+    /** Ferme en base les offres publiées dont la date limite est passée. */
+    private function closeExpiredOffers(): void
+    {
+        $this->db->exec("UPDATE offers SET status = 'Clôturée' WHERE status = 'Publiée' AND deadline IS NOT NULL AND deadline < CURDATE()");
+    }
+
     /** @return OfferTypeModel[] */
     private function fetchOfferTypes(bool $activeOnly = false): array
     {
