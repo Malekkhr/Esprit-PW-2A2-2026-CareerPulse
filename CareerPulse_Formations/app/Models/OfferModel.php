@@ -19,6 +19,7 @@ final class OfferModel
     private string $requirements = '';
     private string $deadline = '';
     private string $status = 'Brouillon';
+    private bool $featured = false;
     private string $createdAt = '';
 
     public function getId(): int { return $this->id; }
@@ -34,6 +35,7 @@ final class OfferModel
     public function getRequirements(): string { return $this->requirements; }
     public function getDeadline(): string { return $this->deadline; }
     public function getStatus(): string { return $this->status; }
+    public function isFeatured(): bool { return $this->featured; }
     public function getCreatedAt(): string { return $this->createdAt; }
 
     public function setId(int $id): void { $this->id = $id; }
@@ -49,6 +51,7 @@ final class OfferModel
     public function setRequirements(string $requirements): void { $this->requirements = $requirements; }
     public function setDeadline(string $deadline): void { $this->deadline = $deadline; }
     public function setStatus(string $status): void { $this->status = $status; }
+    public function setFeatured(bool $featured): void { $this->featured = $featured; }
     public function setCreatedAt(string $createdAt): void { $this->createdAt = $createdAt; }
 
     /** Convertit les résultats de la jointure offers / offer_types en objet. */
@@ -68,6 +71,7 @@ final class OfferModel
         $model->setRequirements((string) ($row['requirements'] ?? ''));
         $model->setDeadline((string) ($row['deadline'] ?? ''));
         $model->setStatus((string) ($row['status'] ?? 'Brouillon'));
+        $model->setFeatured((bool) ($row['is_featured'] ?? false));
         $model->setCreatedAt((string) ($row['created_at'] ?? ''));
 
         return $model;

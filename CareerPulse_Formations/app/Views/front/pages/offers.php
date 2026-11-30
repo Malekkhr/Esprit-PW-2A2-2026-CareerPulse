@@ -3,6 +3,7 @@
         <?php if ($selectedOffer !== null): ?>
             <a class="cp-text-link" href="<?= e(route($favoritesOnly ? 'offers/favorites' : 'offers')) ?>">← <?= $favoritesOnly ? 'Retour à mes favoris' : 'Retour aux offres' ?></a>
             <article class="cp-panel cp-offer-detail">
+                <?php if ($selectedOffer->isFeatured()): ?><span class="cp-offer-featured-badge">★ Offre à la une</span><?php endif; ?>
                 <div class="cp-offer-brand"><?php if ($selectedOffer->getCompanyLogo() !== ''): ?><img src="<?= e($selectedOffer->getCompanyLogo()) ?>" alt="Logo <?= e($selectedOffer->getCompany()) ?>" class="cp-company-logo cp-company-logo--large"><?php else: ?><span class="cp-company-logo cp-company-logo--large cp-company-logo--fallback"><?= e(mb_strtoupper(mb_substr($selectedOffer->getCompany(), 0, 1))) ?></span><?php endif; ?><div><p class="cp-eyebrow">OPPORTUNITÉ CHEZ</p><p class="cp-offer-company"><?= e($selectedOffer->getCompany()) ?></p></div></div>
                 <div class="cp-offer-tags"><span class="cp-offer-type"><?= e($selectedOffer->getTypeName()) ?></span><span class="cp-offer-mode"><?= e($selectedOffer->getWorkMode()) ?></span><?php if ($selectedOffer->getRegion() !== ''): ?><span class="cp-offer-region"><?= e($selectedOffer->getRegion()) ?></span><?php endif; ?></div>
                 <h1><?= e($selectedOffer->getTitle()) ?></h1>
@@ -53,8 +54,9 @@
             <?php else: ?>
                 <div class="cp-offers-grid">
                     <?php foreach ($offers as $offer): ?>
-                        <article class="cp-panel cp-offer-card">
-                            <div class="cp-offer-brand"><?php if ($offer->getCompanyLogo() !== ''): ?><img src="<?= e($offer->getCompanyLogo()) ?>" alt="Logo <?= e($offer->getCompany()) ?>" class="cp-company-logo"><?php else: ?><span class="cp-company-logo cp-company-logo--fallback"><?= e(mb_strtoupper(mb_substr($offer->getCompany(), 0, 1))) ?></span><?php endif; ?><div><p class="cp-offer-company"><?= e($offer->getCompany()) ?></p><p class="cp-muted cp-offer-location"><?= e($offer->getLocation()) ?><?= $offer->getRegion() !== '' ? ' · ' . e($offer->getRegion()) : '' ?></p></div></div>
+                        <article class="cp-panel cp-offer-card<?= $offer->isFeatured() ? ' cp-offer-card--featured' : '' ?>">
+                            <?php if ($offer->isFeatured()): ?><span class="cp-offer-featured-badge">★ À la une</span><?php endif; ?>
+                            <div class="cp-offer-brand"><?php if ($offer->getCompanyLogo() !== ''): ?><img src="<?= e($offer->getCompanyLogo()) ?>" alt="Logo <?= e($offer->getCompany()) ?>" class="cp-company-logo cp-company-logo--card"><?php else: ?><span class="cp-company-logo cp-company-logo--card cp-company-logo--fallback"><?= e(mb_strtoupper(mb_substr($offer->getCompany(), 0, 1))) ?></span><?php endif; ?><div><p class="cp-offer-company"><?= e($offer->getCompany()) ?></p><p class="cp-muted cp-offer-location"><?= e($offer->getLocation()) ?><?= $offer->getRegion() !== '' ? ' · ' . e($offer->getRegion()) : '' ?></p></div></div>
                             <div class="cp-offer-tags"><span class="cp-offer-type"><?= e($offer->getTypeName()) ?></span><span class="cp-offer-mode"><?= e($offer->getWorkMode()) ?></span></div>
                             <h2><?= e($offer->getTitle()) ?></h2>
                             <p><?= e(mb_substr($offer->getDescription(), 0, 180)) ?><?= mb_strlen($offer->getDescription()) > 180 ? '…' : '' ?></p>

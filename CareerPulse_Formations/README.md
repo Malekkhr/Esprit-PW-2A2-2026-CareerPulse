@@ -9,6 +9,7 @@ Sous-projet autonome extrait de **CareerPulse** conservant :
 1. Importer `database/formation.sql` dans **phpMyAdmin** (base `formation`).
    *Base déjà importée avec l'ancienne structure ?* Exécuter `database/migration_workshop.sql` **ou** supprimer la base puis réimporter.
    Pour une base existante, exécuter aussi une seule fois `database/migration_consentement.sql` afin d’ajouter la date et la version du consentement d’inscription.
+   Pour activer la mise en avant des offres sur une base déjà installée, exécuter une seule fois `database/migration_offres_a_la_une.sql`.
 2. Vérifier `config/database.php` (`host: localhost`, `name: formation`, `user: root`, `password: ''`).
 3. Lancer `Lancer_CareerPulse.bat` ou ouvrir `http://localhost/CareerPulse_Formations/index.php`.
 

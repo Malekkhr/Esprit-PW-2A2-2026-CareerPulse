@@ -45,10 +45,17 @@ final class OfferController extends AdminController
                 'requirements' => trim((string) ($_POST['requirements'] ?? '')),
                 'deadline' => trim((string) ($_POST['deadline'] ?? '')),
                 'status' => (string) ($_POST['status'] ?? 'Brouillon'),
+                'is_featured' => isset($_POST['is_featured']) && (string) $_POST['is_featured'] === '1' ? 1 : 0,
             ];
 
             $existingOffer = $action === 'update' && $id > 0 ? $this->findOffer($id) : null;
+            $removeCompanyLogo = $existingOffer !== null
+                && isset($_POST['remove_company_logo'])
+                && (string) $_POST['remove_company_logo'] === '1';
             $payload['company_logo'] = $existingOffer?->getCompanyLogo() ?? '';
+            if ($removeCompanyLogo) {
+                $payload['company_logo'] = '';
+            }
             $errors = $this->validateOffer($payload);
             if (!in_array($action, ['create', 'update'], true)) {
                 $errors[] = 'Action invalide.';
@@ -67,7 +74,7 @@ final class OfferController extends AdminController
 
             if ($errors !== []) {
                 flash('error', implode(' ', $errors));
-                remember_input($payload);
+                remember_input($payload + ['remove_company_logo' => $removeCompanyLogo ? 1 : 0]);
                 redirect_to('admin/offers', $action === 'update' && $id > 0 ? ['edit' => $id] : []);
             }
 
@@ -80,17 +87,17 @@ final class OfferController extends AdminController
                 $stmt = $this->db->prepare(
                     'UPDATE offers SET type_id = :type_id, title = :title, company = :company,
                      company_logo = :company_logo, location = :location, region = :region, work_mode = :work_mode, description = :description,
-                     requirements = :requirements, deadline = :deadline, status = :status WHERE id = :id'
+                     requirements = :requirements, deadline = :deadline, status = :status, is_featured = :is_featured WHERE id = :id'
                 );
                 $stmt->execute($payload + ['id' => $id]);
-                if ($newLogoPath !== null && $existingOffer !== null) {
+                if (($newLogoPath !== null || $removeCompanyLogo) && $existingOffer !== null) {
                     $this->removeUploadedLogo($existingOffer->getCompanyLogo());
                 }
                 flash('success', 'L’offre a été mise à jour.');
             } else {
                 $stmt = $this->db->prepare(
-                    'INSERT INTO offers (type_id, title, company, company_logo, location, region, work_mode, description, requirements, deadline, status)
-                     VALUES (:type_id, :title, :company, :company_logo, :location, :region, :work_mode, :description, :requirements, :deadline, :status)'
+                    'INSERT INTO offers (type_id, title, company, company_logo, location, region, work_mode, description, requirements, deadline, status, is_featured)
+                     VALUES (:type_id, :title, :company, :company_logo, :location, :region, :work_mode, :description, :requirements, :deadline, :status, :is_featured)'
                 );
                 $stmt->execute($payload);
                 flash('success', 'L’offre a été ajoutée.');

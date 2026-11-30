@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS offers (
     requirements TEXT NULL,
     deadline     DATE NULL,
     status       ENUM('Brouillon','Publiée','Clôturée') NOT NULL DEFAULT 'Brouillon',
+    is_featured  TINYINT(1) NOT NULL DEFAULT 0,
     created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY uq_offer_company_title (company, title),
