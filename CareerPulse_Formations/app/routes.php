@@ -5,7 +5,9 @@ use CareerPulse\Controllers\Admin;
 use CareerPulse\Controllers\AuthController;
 use CareerPulse\Controllers\CourseController;
 use CareerPulse\Controllers\HomeController;
+use CareerPulse\Controllers\OfferController;
 use CareerPulse\Controllers\ProfileController;
+use CareerPulse\Controllers\QuizController;
 
 /**
  * Table de routage : index.php?action=<clé> => [Contrôleur, méthode].
@@ -13,20 +15,31 @@ use CareerPulse\Controllers\ProfileController;
 return [
     // ---------------- FRONTOFFICE ----------------
     // Public
-    'home'     => [HomeController::class, 'index'],
-    'courses'  => [CourseController::class, 'index'],
-    'register' => [AuthController::class, 'registerPage'],
-    'login'    => [AuthController::class, 'loginPage'],
+    'home'             => [HomeController::class, 'index'],
+    'courses'          => [CourseController::class, 'index'],
+    'course'           => [CourseController::class, 'show'],
+    'offers'           => [OfferController::class, 'index'],
+    'offers/favorites' => [OfferController::class, 'favorites'],
+    'register'         => [AuthController::class, 'registerPage'],
+    'login'            => [AuthController::class, 'loginPage'],
+    'forgot-password'  => [AuthController::class, 'forgotPasswordPage'],
+
     // Réservé aux utilisateurs connectés (requireAuth)
-    'logout'    => [AuthController::class, 'logout'],
-    'dashboard' => [AuthController::class, 'dashboard'],
-    'profile'   => [ProfileController::class, 'index'],
+    'logout'       => [AuthController::class, 'logout'],
+    'dashboard'    => [AuthController::class, 'dashboard'],
+    'profile'      => [ProfileController::class, 'index'],
+    'quiz'         => [QuizController::class, 'index'], // quiz de placement obligatoire après l’inscription
+    'quiz/result'  => [QuizController::class, 'result'],
 
     // ---------------- BACKOFFICE (rôle admin uniquement : requireRole('admin')) ----------------
-    'admin'            => [Admin\DashboardController::class, 'index'],
-    'admin/dashboard'  => [Admin\DashboardController::class, 'index'],
-    'admin/courses'    => [Admin\CourseController::class, 'index'],
-    'admin/categories' => [Admin\CategoryController::class, 'index'],
+    'admin'             => [Admin\DashboardController::class, 'index'],
+    'admin/dashboard'   => [Admin\DashboardController::class, 'index'],
+    'admin/courses'     => [Admin\CourseController::class, 'index'],
+    'admin/offers'      => [Admin\OfferController::class, 'index'],
+    'admin/offer-types' => [Admin\OfferTypeController::class, 'index'],
+    'admin/categories'  => [Admin\CategoryController::class, 'index'],
+    'admin/rewards'     => [Admin\RewardController::class, 'index'],
+
     // CRUD utilisateurs + rôles (écritures : POST + CSRF uniquement)
     'admin/users'        => [Admin\UserController::class, 'index'],
     'admin/users/show'   => [Admin\UserController::class, 'show'],

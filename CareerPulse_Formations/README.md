@@ -1,4 +1,4 @@
-# CareerPulse — Module Gestion des Formations, Catégories & Comptes
+# CareerPulse — Formations, Offres, Catégories & Comptes
 
 Sous-projet autonome extrait de **CareerPulse** conservant :
 - La même charte graphique (`#1f3d2b`, `#0f2a1d`, `#d9a531`), le même logo **CareerPulse** et la typographie `Arial, Helvetica, sans-serif`.
@@ -18,6 +18,16 @@ Sous-projet autonome extrait de **CareerPulse** conservant :
 | `user` | `etudiant@careerpulse.test` | `User@1234` | `index.php?action=dashboard` (**frontoffice**) |
 
 > ⚠ Changer ces mots de passe avant toute mise en ligne. Les rôles se gèrent depuis le backoffice : Gestion des utilisateurs.
+
+## Quiz de niveau (placement) + formations verrouillées
+
+1. L'étudiant crée son compte : il est **connecté automatiquement et envoyé directement au quiz** (`index.php?action=quiz`). S'il quitte sans le terminer, il y est **redirigé à chaque connexion** tant qu'il ne l'a pas passé.
+2. Le quiz compte 10 questions (`config/quiz.php`, modifiables). Barème : **0-4 bonnes réponses = Débutant**, **5-7 = Intermédiaire**, **8-10 = Avancé** (`app/CourseLevel.php`).
+3. Le niveau est enregistré dans `users.level` ; le résultat est affiché sur `index.php?action=quiz/result`.
+4. Dans le catalogue, une formation est **débloquée si son niveau ≤ niveau de l'étudiant** (Débutant => formations Débutant ; Intermédiaire => Débutant + Intermédiaire ; Avancé => toutes). Les autres affichent un cadenas et l'inscription est **refusée côté serveur** (`CourseController::processEnrollment`).
+5. Les administrateurs ne passent pas le quiz et ne sont jamais verrouillés. L'étudiant peut repasser le quiz depuis son espace (`ALLOW_RETAKE` dans `QuizController`).
+
+*Base déjà importée ?* Exécuter `database/migration_quiz.sql` (sinon les colonnes `level`, `quiz_score`, `quiz_taken_at` sont créées automatiquement au premier quiz).
 
 ## Gestion complète des utilisateurs (CRUD + rôles + autorisations)
 
@@ -115,6 +125,28 @@ Les attributs `maxlength` sont aussi posés dans les vues. Le JavaScript ne remp
 - **HTTPS** : `session.cookie_secure` est activé automatiquement dès que le site est servi en HTTPS.
 - **Anti force brute** : 5 échecs de connexion consécutifs => connexion bloquée 5 minutes (compteur en session) ; `password_verify()` est exécuté même si l'e-mail n'existe pas (temps de réponse constant). *Limite : compteur lié à la session ; une protection par IP/compte en base serait l'étape suivante en production.*
 
+## Module Offres et Types d’offres
+
+Le module ajoute un CRUD administrateur des types et des offres, puis un catalogue public avec recherche, filtres par type, région, mode de travail et date limite, et une fiche détaillée avec logo d’entreprise.
+
+- Routes publiques : index.php?action=offers et index.php?action=offers&id=1.
+- Routes administrateur (rôle admin) : admin/offers et admin/offer-types.
+- Modèles : app/Models/OfferModel.php et OfferTypeModel.php.
+- Contrôleurs PDO : app/Controllers/OfferQueries.php, OfferController.php et Admin/OfferController.php / OfferTypeController.php.
+- Jointure métier : offers.type_id référence offer_types.id ; la liste d’administration et le catalogue public chargent le type avec une jointure SQL préparée.
+- Règles métier : nom de type unique ; type relié à une offre non supprimable ; type avec offres publiées non désactivable ; seules les offres publiées, non expirées et de type actif sont visibles du public ; date passée refusée pour une offre publiée.
+- Validation des saisies : longueurs et listes autorisées vérifiées en PHP, contrôle de saisie ajouté dans les formulaires avec validation.js, jeton CSRF sur chaque écriture.
+- Back-office : filtres combinables par mot-clé, type, région, mode de travail, statut et dates limites. L’administrateur peut charger un logo PNG/JPG/WebP (2 Mo max), avec aperçu.
+- Seules les offres publiées et non expirées sont visibles dans le catalogue public ; les statuts restent filtrables dans le back-office.
+- Base existante : importer une fois `database/migration_offres_visuels_filtres.sql` dans phpMyAdmin après la migration Offres. Nouvelle installation : `database/formation.sql` inclut déjà les colonnes requises.
+
+## Gamification — points, niveaux, badges et récompenses
+
+Chaque formation terminée depuis l’espace étudiant rapporte 100 points, une seule fois. Les points font progresser l’étudiant dans cinq niveaux ; des badges sont débloqués après 1, 3, 5 et 10 formations. Des coupons de 5 % et 10 % se débloquent aux seuils prévus et l’administration peut valider leur utilisation dans Récompenses & coupons.
+
+Après avoir importé database/formation.sql, importer database/migration_gamification.sql dans phpMyAdmin pour activer les récompenses, sur une base nouvelle comme sur une base existante. Le parcours Mot de passe oublié par code e-mail est déjà inclus dans le module d’authentification.
+
+Pour l’envoi réel des codes, créer `config/mail.local.php` dans `CareerPulse_Formations` (le nom historique `mail.local.php.php` est aussi reconnu) avec une configuration PHP qui retourne les clés `host`, `port`, `encryption`, `username`, `password`, `from_email` et `from_name`. Pour Gmail : `smtp.gmail.com`, port `587`, chiffrement `tls`, adresse Gmail pour `username` et `from_email`, et mot de passe d’application Google pour `password`. Ce fichier est ignoré par Git et ne doit pas être envoyé sur GitHub. Sans fichier SMTP, le code reste disponible uniquement dans `storage/logs/mail_codes.log` en local.
 ## Architecture CSS du front-office (Chapitre 3 : Flexbox & Grid)
 - `careerpulse.css` : CSS3 pur, **sans Bootstrap**, approche **mobile-first** (`min-width: 576 / 768 / 1024 / 1200px`).
 - **Flexbox** : navbar, boutons, cartes formations (`flex: 1 0 auto`), pastilles, CTA, centrage des formulaires, footer sticky (`body` en colonne).

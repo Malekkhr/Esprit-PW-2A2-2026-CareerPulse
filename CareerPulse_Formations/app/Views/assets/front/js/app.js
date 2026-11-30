@@ -82,6 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const counter = document.getElementById('courses-counter');
     const emptyMsg = document.getElementById('no-courses-msg');
     const resetBtn = document.getElementById('reset-filters-btn');
+    const onlyAccessible = document.getElementById('only-accessible'); // présent seulement pour un étudiant ayant passé le quiz
 
     if (cards.length > 0 && searchInput && categorySelect && levelSelect) {
         const updatePills = (selectedCategory) => {
@@ -101,7 +102,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const matchTitle = query === '' || (card.dataset.title || '').includes(query);
                 const matchCat = cat === '' || (card.dataset.category || '') === cat;
                 const matchLvl = lvl === '' || (card.dataset.level || '') === lvl;
-                const isVisible = matchTitle && matchCat && matchLvl;
+                const matchAccess = !onlyAccessible || !onlyAccessible.checked || card.dataset.locked !== '1';
+                const isVisible = matchTitle && matchCat && matchLvl && matchAccess;
                 card.classList.toggle('cp-hidden', !isVisible);
                 return isVisible;
             });
@@ -118,6 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
         searchInput.addEventListener('input', filterCourses);
         categorySelect.addEventListener('change', filterCourses);
         levelSelect.addEventListener('change', filterCourses);
+        if (onlyAccessible) onlyAccessible.addEventListener('change', filterCourses);
 
         if (pillsContainer) {
             pillsContainer.addEventListener('click', (event) => {
@@ -133,9 +136,43 @@ document.addEventListener('DOMContentLoaded', () => {
                 searchInput.value = '';
                 categorySelect.value = '';
                 levelSelect.value = '';
+                if (onlyAccessible) onlyAccessible.checked = false;
                 filterCourses();
             });
         }
+    }
+
+
+    // ---------------------------------------------------------------
+    // Quiz de niveau : progression en direct + blocage de l'envoi tant qu'il reste des questions sans réponse
+    // (la vérification est refaite côté serveur : QuizController::index)
+    // ---------------------------------------------------------------
+    const quizForm = document.getElementById('quiz-form');
+    if (quizForm) {
+        const questions = Array.from(quizForm.querySelectorAll('.cp-quiz-question'));
+        const bar = document.getElementById('quiz-bar');
+        const label = document.getElementById('quiz-progress');
+        const answeredCount = () => questions.filter((q) => q.querySelector('input[type="radio"]:checked')).length;
+
+        const updateProgress = () => {
+            const done = answeredCount();
+            if (bar) bar.value = done;
+            if (label) label.textContent = `${done} / ${questions.length} question(s) répondue(s)`;
+            questions.forEach((q) => {
+                if (q.querySelector('input[type="radio"]:checked')) q.classList.remove('is-missing');
+            });
+        };
+
+        quizForm.addEventListener('change', updateProgress);
+        quizForm.addEventListener('submit', (event) => {
+            const missing = questions.filter((q) => !q.querySelector('input[type="radio"]:checked'));
+            if (missing.length > 0) {
+                event.preventDefault();
+                missing.forEach((q) => q.classList.add('is-missing'));
+                missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
+        updateProgress();
     }
 
     // ---------------------------------------------------------------
@@ -231,6 +268,44 @@ document.addEventListener('DOMContentLoaded', () => {
                 const firstInvalid = registerForm.querySelector('.is-invalid');
                 if (firstInvalid) firstInvalid.focus();
             }
+        });
+    }
+
+    // ---------------------------------------------------------------
+    // Saisie fluide du code OTP à 4 chiffres (mot de passe oublié)
+    // ---------------------------------------------------------------
+    const otpGroup = document.getElementById('otp-group');
+    if (otpGroup) {
+        const otpInputs = Array.from(otpGroup.querySelectorAll('.cp-otp-input'));
+        if (otpInputs.length > 0) {
+            otpInputs[0].focus();
+        }
+
+        otpInputs.forEach((input, index) => {
+            input.addEventListener('input', () => {
+                input.value = input.value.replace(/\D/g, '').slice(0, 1);
+                if (input.value !== '' && index < otpInputs.length - 1) {
+                    otpInputs[index + 1].focus();
+                }
+            });
+
+            input.addEventListener('keydown', (event) => {
+                if (event.key === 'Backspace' && input.value === '' && index > 0) {
+                    otpInputs[index - 1].focus();
+                }
+            });
+
+            input.addEventListener('paste', (event) => {
+                const text = (event.clipboardData || window.clipboardData).getData('text');
+                const digits = text.replace(/\D/g, '').slice(0, otpInputs.length);
+                if (!digits) return;
+                event.preventDefault();
+                digits.split('').forEach((digit, idx) => {
+                    if (otpInputs[idx]) otpInputs[idx].value = digit;
+                });
+                const nextIndex = Math.min(digits.length, otpInputs.length - 1);
+                otpInputs[nextIndex].focus();
+            });
         });
     }
 });

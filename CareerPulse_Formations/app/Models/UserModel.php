@@ -19,6 +19,8 @@ final class UserModel
     private string $skills = '';
     private string $goal = '';
     private string $status = 'active';
+    private string $level = '';
+    private ?int $quizScore = null;
     private string $createdAt = '';
 
     public function __construct()
@@ -68,6 +70,17 @@ final class UserModel
     public function getStatus(): string
     {
         return $this->status;
+    }
+
+    /** Niveau issu du quiz de placement ('' = quiz pas encore passé). */
+    public function getLevel(): string
+    {
+        return $this->level;
+    }
+
+    public function getQuizScore(): ?int
+    {
+        return $this->quizScore;
     }
 
     public function getCreatedAt(): string
@@ -120,6 +133,16 @@ final class UserModel
         $this->status = $status;
     }
 
+    public function setLevel(string $level): void
+    {
+        $this->level = $level;
+    }
+
+    public function setQuizScore(?int $quizScore): void
+    {
+        $this->quizScore = $quizScore;
+    }
+
     public function setCreatedAt(string $createdAt): void
     {
         $this->createdAt = $createdAt;
@@ -138,6 +161,8 @@ final class UserModel
         $model->setSkills((string) ($row['skills'] ?? ''));
         $model->setGoal((string) ($row['goal'] ?? ''));
         $model->setStatus((string) ($row['status'] ?? 'active'));
+        $model->setLevel((string) ($row['level'] ?? ''));
+        $model->setQuizScore(isset($row['quiz_score']) ? (int) $row['quiz_score'] : null);
         $model->setCreatedAt((string) ($row['created_at'] ?? ''));
 
         return $model;

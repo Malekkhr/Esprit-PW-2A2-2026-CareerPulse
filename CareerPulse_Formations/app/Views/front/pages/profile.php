@@ -52,5 +52,25 @@
                 <a href="<?= e(route('courses')) ?>" class="cp-btn cp-btn--outline cp-btn--sm cp-mt">Gérer mes inscriptions</a>
             <?php endif; ?>
         </aside>
+
+        <section class="cp-panel cp-profile-favorites">
+            <div class="cp-side-head"><h2>Mes offres favorites</h2><span class="cp-status-label"><?= count($favoriteOffers ?? []) ?></span></div>
+            <?php if (empty($favoriteOffers)): ?>
+                <p class="cp-muted">Vous n’avez pas encore enregistré d’offre favorite.</p>
+                <a href="<?= e(route('offers')) ?>" class="cp-btn cp-btn--outline cp-btn--sm">Découvrir les offres</a>
+            <?php else: ?>
+                <ul class="cp-enrolled">
+                    <?php foreach ($favoriteOffers as $favoriteOffer): ?>
+                        <li><div><strong><a href="<?= e(route('offers', ['id' => $favoriteOffer->getId()])) ?>"><?= e($favoriteOffer->getTitle()) ?></a></strong><small class="cp-muted"><?= e($favoriteOffer->getCompany()) ?> · <?= e($favoriteOffer->getTypeName()) ?></small></div>
+                            <form method="post" action="<?= e(route('offers/favorites')) ?>">
+                                <?= csrf_input() ?><input type="hidden" name="offer_id" value="<?= (int) $favoriteOffer->getId() ?>"><input type="hidden" name="favorite_action" value="remove"><input type="hidden" name="return_action" value="offers/favorites">
+                                <button class="cp-btn cp-btn--outline cp-btn--sm" type="submit" aria-label="Retirer <?= e($favoriteOffer->getTitle()) ?> des favoris">Retirer</button>
+                            </form>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <a href="<?= e(route('offers/favorites')) ?>" class="cp-btn cp-btn--outline cp-btn--sm cp-mt">Gérer mes offres favorites</a>
+            <?php endif; ?>
+        </section>
     </div>
 </main>

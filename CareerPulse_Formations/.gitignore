@@ -1,6 +1,8 @@
 .env
 .env.*
 !.env.example
+/config/mail.local.php
+/config/mail.local.php.php
 .DS_Store
 Thumbs.db
 *.log
