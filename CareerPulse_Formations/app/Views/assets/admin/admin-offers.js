@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const logoPreview = document.querySelector('#offer-logo-preview');
     const logoPreviewWrap = document.querySelector('#offer-logo-preview-wrap');
     const logoPreviewLabel = document.querySelector('#offer-logo-preview-label');
+    const logoFileName = document.querySelector('#offer-logo-file-name');
     let previewUrl = null;
     if (logoInput && logoPreview && logoPreviewWrap) {
         logoInput.addEventListener('change', () => {
@@ -13,6 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
             logoPreview.src = previewUrl;
             logoPreviewWrap.hidden = false;
             if (logoPreviewLabel) logoPreviewLabel.textContent = 'Aperçu du logo sélectionné.';
+            if (logoFileName) logoFileName.textContent = file.name;
         });
     }
 
