@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const query = normalizeText(cityInput.value.trim());
             citySuggestions.replaceChildren();
             if (!query) { closeCities(); return; }
-            const matches = cities.filter((city) => normalizeText(city).startsWith(query)).slice(0, 12);
+            const matches = (query === '' ? cities : cities.filter((city) => normalizeText(city).startsWith(query)));
             matches.forEach((city) => {
                 const option = document.createElement('button');
                 option.type = 'button';
@@ -63,6 +63,43 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         document.addEventListener('click', (event) => {
             if (!citySuggestions.contains(event.target) && event.target !== cityInput) closeCities();
+        });
+    }
+
+    // Même comportement pour les gouvernorats : liste parcourable et saisie libre.
+    const regionSuggestions = document.getElementById('offer-region-suggestions');
+    if (regionInput && regionSuggestions) {
+        let regions = [];
+        try { regions = JSON.parse(regionInput.dataset.regionOptions || '[]'); } catch (_) { regions = []; }
+        const closeRegions = () => {
+            regionSuggestions.classList.add('hidden');
+            regionInput.setAttribute('aria-expanded', 'false');
+        };
+        const renderRegions = () => {
+            const query = normalizeText(regionInput.value.trim());
+            const matches = query ? regions.filter((region) => normalizeText(region).startsWith(query)) : regions;
+            regionSuggestions.replaceChildren();
+            matches.forEach((region) => {
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.className = 'block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 focus:bg-gray-100 dark:text-gray-100 dark:hover:bg-gray-800';
+                option.setAttribute('role', 'option');
+                option.textContent = region;
+                option.addEventListener('mousedown', (event) => event.preventDefault());
+                option.addEventListener('click', () => {
+                    regionInput.value = region;
+                    regionInput.dispatchEvent(new Event('change', { bubbles: true }));
+                    closeRegions();
+                });
+                regionSuggestions.append(option);
+            });
+            regionSuggestions.classList.toggle('hidden', matches.length === 0);
+            regionInput.setAttribute('aria-expanded', String(matches.length > 0));
+        };
+        regionInput.addEventListener('focus', renderRegions);
+        regionInput.addEventListener('input', renderRegions);
+        document.addEventListener('click', (event) => {
+            if (!regionSuggestions.contains(event.target) && event.target !== regionInput) closeRegions();
         });
     }
 
