@@ -187,6 +187,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (v !== field('password').value) return setError('password_confirm', 'Les deux mots de passe ne correspondent pas.');
                 return setError('password_confirm', '');
             },
+            consent() {
+                if (!field('consent').checked) return setError('consent', 'Veuillez cocher cette case pour créer votre compte.');
+                return setError('consent', '');
+            },
         };
 
         // Validation en direct : à la saisie, et à la sortie du champ

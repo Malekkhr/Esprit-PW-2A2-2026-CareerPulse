@@ -138,6 +138,7 @@ final class AuthController extends DatabaseController
                 'username' => trim((string) ($_POST['username'] ?? '')),
                 'email' => trim((string) ($_POST['email'] ?? '')),
                 'study' => trim((string) ($_POST['study'] ?? '')),
+                'consent' => (string) ($_POST['consent'] ?? ''),
             ];
             if ($errors === []) {
                 // Compte tout juste créé : on ouvre la session et on envoie directement l'étudiant au quiz de niveau.
@@ -170,6 +171,9 @@ final class AuthController extends DatabaseController
         $password = (string) ($post['password'] ?? '');
         $passwordConfirm = (string) ($post['password_confirm'] ?? '');
 
+        if (($post['consent'] ?? '') !== '1') {
+            $errors[] = 'Veuillez accepter l’utilisation de vos informations pour créer et gérer votre compte.';
+        }
         if ($username === '' || $email === '' || $password === '') {
             $errors[] = 'Tous les champs obligatoires doivent être remplis.';
         }

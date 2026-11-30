@@ -2,6 +2,10 @@
     <div class="cp-container cp-auth cp-auth--wide">
         <div class="cp-panel">
             <p class="cp-eyebrow">INSCRIPTION</p><h1>Créer un compte CareerPulse</h1>
+            <aside class="cp-register-quiz-note" aria-labelledby="register-quiz-title">
+                <strong id="register-quiz-title">Après l’inscription : votre quiz de niveau</strong>
+                <p>Vous serez automatiquement dirigé vers un court quiz de 10 questions. Il permet d’estimer votre niveau (débutant, intermédiaire ou avancé) et de vous proposer les formations adaptées.</p>
+            </aside>
             <?php if (!empty($errors)): ?>
                 <div class="cp-alert cp-alert--error cp-form-errors" role="alert">
                     <?php foreach ($errors as $error): ?>
@@ -26,6 +30,13 @@
                     <span class="cp-error" data-error-for="password" aria-live="polite"></span>
                 </div>
                 <div class="cp-field"><label for="password_confirm">Confirmer le mot de passe</label><input class="cp-input" id="password_confirm" name="password_confirm" type="password" autocomplete="new-password"><span class="cp-error" data-error-for="password_confirm" aria-live="polite"></span></div>
+                <div class="cp-register-consent">
+                    <label for="consent">
+                        <input id="consent" name="consent" type="checkbox" value="1" <?= ($old['consent'] ?? '') === '1' ? 'checked' : '' ?> aria-describedby="consent-error">
+                        <span>J’accepte que les informations saisies soient utilisées pour créer et gérer mon compte CareerPulse.</span>
+                    </label>
+                    <span class="cp-error" id="consent-error" data-error-for="consent" aria-live="polite"></span>
+                </div>
                 <button class="cp-btn cp-btn--primary cp-btn--block" type="submit">S’inscrire</button>
             </form>
             <p class="cp-muted cp-small cp-auth-foot">Déjà inscrit ? <a href="<?= e(route('login')) ?>">Se connecter</a></p>
