@@ -94,6 +94,15 @@ body { font-family: Arial, Helvetica, sans-serif; }
 .dark .adm-btn--primary { border-color: #1f3d2b; background: #1f3d2b; color: #fff; }
 .dark .adm-btn--danger { border-color: #7a271a; background: rgba(180,35,24,.15); color: #fda29b; }
 
+/* Les pages Offres utilisent toute la largeur, avec une liste plus généreuse. */
+@media (min-width: 1280px) {
+    #main-content:has(.cp-admin-offers-grid) { max-width: none; }
+    .cp-admin-offers-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        align-items: start;
+    }
+}
+
 /* ------------------------------------------------------------------
    Validation JavaScript des formulaires (shared/validation.js)
 ------------------------------------------------------------------- */

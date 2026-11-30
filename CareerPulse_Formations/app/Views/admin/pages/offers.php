@@ -22,7 +22,7 @@ $form = [
     <p class="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">Les offres sont reliées à un type, puis affichées dans le catalogue public lorsqu’elles sont publiées.</p>
 </div>
 
-<div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+<div class="grid grid-cols-1 gap-6 cp-admin-offers-grid">
     <section class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
         <h2 class="text-theme-xl font-bold text-gray-800 dark:text-white/90"><?= $editingOffer ? 'Modifier l’offre' : 'Ajouter une offre' ?></h2>
         <?php if ($firstActiveType === null): ?>
@@ -69,7 +69,7 @@ $form = [
         <?php endif; ?>
     </section>
 
-    <section class="rounded-2xl border border-gray-200 bg-white p-5 xl:col-span-2 dark:border-gray-800 dark:bg-white/[0.03]">
+    <section class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
         <form method="get" action="index.php" class="mb-5 grid grid-cols-1 gap-3 rounded-xl bg-gray-50 p-4 sm:grid-cols-2 xl:grid-cols-4 dark:bg-white/[0.03]">
             <input type="hidden" name="action" value="admin/offers">
             <input type="search" name="q" value="<?= e($filters['q'] ?? '') ?>" placeholder="Titre, entreprise, lieu…" class="rounded-xl border border-gray-200 px-3 py-2 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white">

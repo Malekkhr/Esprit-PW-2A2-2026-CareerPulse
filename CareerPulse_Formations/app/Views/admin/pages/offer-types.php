@@ -11,7 +11,7 @@ $form = [
     <p class="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">Créez les types utilisés pour classer les offres de CareerPulse.</p>
 </div>
 
-<div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+<div class="grid grid-cols-1 gap-6 cp-admin-offers-grid">
     <section class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
         <h2 class="text-theme-xl font-bold text-gray-800 dark:text-white/90"><?= $editingType ? 'Modifier un type' : 'Nouveau type' ?></h2>
         <form method="post" action="<?= e(route('admin/offer-types')) ?>" class="mt-4 space-y-4" data-cp-validate novalidate>
@@ -41,7 +41,7 @@ $form = [
         </form>
     </section>
 
-    <section class="rounded-2xl border border-gray-200 bg-white p-5 xl:col-span-2 dark:border-gray-800 dark:bg-white/[0.03]">
+    <section class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-theme-xl font-bold text-gray-800 dark:text-white/90">Types enregistrés (<?= count($offerTypes) ?>)</h2>
             <input type="search" data-table-search="#offer-types-table" placeholder="Filtrer les types..." class="rounded-xl border border-gray-200 px-3.5 py-2 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" aria-label="Filtrer les types">
