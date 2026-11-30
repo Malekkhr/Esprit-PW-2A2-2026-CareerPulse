@@ -174,7 +174,7 @@ final class OfferController extends AdminController
         $to = trim((string) ($_GET['deadline_to'] ?? ''));
         if ($q !== '') { $filters['q'] = $q; }
         if ($typeId > 0 && $this->findOfferType($typeId) !== null) { $filters['type_id'] = $typeId; }
-        if ($region === '__empty' || ($region !== '' && in_array($region, $this->fetchOfferRegions(), true))) { $filters['region'] = $region; }
+        if ($region === '__empty' || ($region !== '' && mb_strlen($region) <= 100)) { $filters['region'] = $region; }
         if (in_array($workMode, self::WORK_MODES, true)) { $filters['work_mode'] = $workMode; }
         if (in_array($status, self::STATUSES, true)) { $filters['status'] = $status; }
         foreach (['deadline_from' => $from, 'deadline_to' => $to] as $key => $date) {
