@@ -55,7 +55,7 @@ if ($isBackoffice) {
 // ============================================================================
 // 4. Chargement de l'application
 // ============================================================================
-require_once __DIR__ . '/Core/bootstrap.php';
+require_once __DIR__ . '/../config/Core/bootstrap.php';
 
 if ($sessionExpired) {
     flash('error', 'Votre session a expiré après 30 minutes d’inactivité. Veuillez vous reconnecter.');
@@ -64,7 +64,7 @@ if ($sessionExpired) {
 // ============================================================================
 // 5. Routage (point d'entrée unique : index.php?action=...)
 // ============================================================================
-$routes = require __DIR__ . '/Core/routes.php';
+$routes = require __DIR__ . '/../config/Core/routes.php';
 
 if (!isset($routes[$action])) {
     (new CareerPulse\Controllers\ErrorController())->notFound();

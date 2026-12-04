@@ -28,12 +28,12 @@ Le point d’entrée `app/index.php` charge l’application et transmet chaque d
 ```text
 app/
 ├── Controllers/    logique des pages et actions
-├── Core/           démarrage, routes et services communs
 ├── Models/         classes des données (CourseModel, OfferModel, OfferTypeModel…)
 ├── Views/          pages, éléments d’interface et ressources visuelles
-├── Docs/           notices des composants utilisés
 └── index.php       point d’entrée unique du site
-config/             paramètres MySQL, quiz et mail
+config/             paramètres, démarrage, routes et services communs
+  Core/              fichiers techniques partagés
+  Docs/              notices des composants utilisés
 database/           formation.sql, schéma complet pour une nouvelle installation
 ```
 

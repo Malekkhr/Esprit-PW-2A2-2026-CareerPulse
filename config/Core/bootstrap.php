@@ -11,7 +11,7 @@ spl_autoload_register(static function (string $class): void {
         return;
     }
     $relativePath = str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
-    $appRoot = dirname(__DIR__);
+    $appRoot = dirname(__DIR__, 2) . '/app';
     foreach ([$appRoot . '/' . $relativePath, __DIR__ . '/' . $relativePath] as $file) {
         if (is_file($file)) {
             require_once $file;
