@@ -37,14 +37,14 @@ MySQL doit rester démarré pendant l’utilisation du site.
 
 ## Organisation du projet
 
-Le point d’entrée `app/index.php` charge l’application et transmet chaque demande au contrôleur correspondant.
+Le fichier `index.php`, à la racine du projet, charge l’application et transmet chaque demande au contrôleur correspondant. Le dossier `app` contient uniquement les trois parties MVC : contrôleurs, modèles et vues.
 
 ```text
 app/
 ├── Controllers/    logique des pages et actions
 ├── Models/         classes des données (CourseModel, OfferModel, OfferTypeModel…)
-├── Views/          pages, éléments d’interface et ressources visuelles
-└── index.php       point d’entrée unique du site
+└── Views/          pages, éléments d’interface et ressources visuelles
+index.php           point d’entrée unique du site
 config/             paramètres, démarrage, routes et services communs
   Core/              fichiers techniques partagés
   Docs/              notices des composants utilisés
