@@ -8,6 +8,7 @@ CareerPulse est une application PHP/MySQL pour découvrir des formations et des 
 - **Offres** : recherche et filtres par type, région, mode de travail et statut ; ajout facultatif du logo d’entreprise.
 - **Progression** : points, badges et récompenses après la validation de formations.
 - **Administration** : gestion des formations, catégories, comptes, offres et types d’offres.
+- **CareerPulse Match** : score de compatibilité simple entre le profil étudiant et chaque offre.
 
 ## Règles métier du module Offres
 
@@ -18,6 +19,7 @@ CareerPulse est une application PHP/MySQL pour découvrir des formations et des 
 - Les noms des types sont uniques. Un type lié à une offre ne peut pas être supprimé ; un type avec des offres publiées ne peut pas être désactivé.
 - Un étudiant connecté peut ajouter une offre à ses favoris une seule fois, puis la retirer.
 - Le logo est facultatif ; seuls les fichiers PNG, JPG et WebP de 2 Mo maximum sont acceptés. L’administrateur peut le remplacer ou le supprimer.
+- Le score CareerPulse Match est calculé avec les compétences (50 points), la filière et l’objectif (30 points), puis le niveau du quiz s’il apparaît dans les critères de l’offre (20 points). Les éléments correspondants sont affichés avec le score.
 
 Ces règles sont vérifiées côté serveur dans `app/Controllers/Admin/OfferController.php`, `OfferTypeController.php`, `app/Controllers/OfferController.php` et `OfferQueries.php`.
 
