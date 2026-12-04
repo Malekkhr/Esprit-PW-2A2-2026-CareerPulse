@@ -9,6 +9,18 @@ CareerPulse est une application PHP/MySQL pour découvrir des formations et des 
 - **Progression** : points, badges et récompenses après la validation de formations.
 - **Administration** : gestion des formations, catégories, comptes, offres et types d’offres.
 
+## Règles métier du module Offres
+
+- Une offre doit avoir un titre, une entreprise, une ville, une description, un mode de travail valide et un type actif.
+- Une même entreprise ne peut pas créer deux offres portant le même titre.
+- Une date limite doit être valide. Une offre publiée ne peut pas avoir une date déjà passée ; une offre publiée dont la date est dépassée est clôturée automatiquement.
+- Le catalogue public affiche uniquement les offres publiées, non expirées et rattachées à un type actif.
+- Les noms des types sont uniques. Un type lié à une offre ne peut pas être supprimé ; un type avec des offres publiées ne peut pas être désactivé.
+- Un étudiant connecté peut ajouter une offre à ses favoris une seule fois, puis la retirer.
+- Le logo est facultatif ; seuls les fichiers PNG, JPG et WebP de 2 Mo maximum sont acceptés. L’administrateur peut le remplacer ou le supprimer.
+
+Ces règles sont vérifiées côté serveur dans `app/Controllers/Admin/OfferController.php`, `OfferTypeController.php`, `app/Controllers/OfferController.php` et `OfferQueries.php`.
+
 ## Installation locale
 
 1. Placez le dossier du projet (avec `app`, `config` et `database`) où vous le souhaitez.
