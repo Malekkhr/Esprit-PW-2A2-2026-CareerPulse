@@ -947,6 +947,10 @@ textarea.cp-input { resize: vertical; }
 .cp-offer-card--featured { border-color: #d8b75c; background: linear-gradient(145deg, #fffdf6, #fff 48%); box-shadow: 0 12px 32px rgba(146,105,20,.13); }
 .cp-offer-card--featured::before { background: linear-gradient(90deg, #b98212, #f0cf72, #1f3d2b); }
 .cp-offer-featured-badge { display: inline-flex; width: fit-content; align-items: center; gap: 6px; padding: 6px 11px; border: 1px solid #ead9a8; border-radius: 999px; background: #fff5d6; color: #805b0d; font-size: .76rem; font-weight: 850; letter-spacing: .02em; }
+.cp-offer-match { display: flex; flex-direction: column; gap: 3px; padding: 9px 12px; border: 1px solid #cfe6d6; border-radius: 12px; background: #f0f8f2; color: #1f3d2b; font-size: .85rem; }
+.cp-offer-match span { color: #5e6d62; font-size: .78rem; }
+.cp-match-hint { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 18px; padding: 14px 18px; }
+.cp-match-hint a { color: var(--primary); font-weight: 750; text-decoration: underline; }
 .cp-offer-detail > .cp-offer-featured-badge { margin-bottom: 14px; }
 .cp-offer-card:hover { transform: translateY(-4px); box-shadow: 0 18px 38px rgba(20,55,36,.11); }
 .cp-offer-card h2 { margin: 4px 0 0; color: var(--dark); font-size: 1.25rem; }

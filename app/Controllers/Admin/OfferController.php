@@ -190,7 +190,7 @@ final class OfferController extends AdminController
         if (in_array($workMode, self::WORK_MODES, true)) { $filters['work_mode'] = $workMode; }
         if (in_array($status, self::STATUSES, true)) { $filters['status'] = $status; }
         foreach (['deadline_from' => $from, 'deadline_to' => $to] as $key => $date) {
-            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) && checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4))) {
+            if ($this->isValidDate($date)) {
                 $filters[$key] = $date;
             }
         }

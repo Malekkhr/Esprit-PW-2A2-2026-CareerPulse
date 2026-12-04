@@ -3,10 +3,13 @@ declare(strict_types=1);
 
 namespace CareerPulse\Controllers;
 
+use CareerPulse\Models\OfferMatchModel;
+
 /** Consultation des offres, favoris étudiants et filtres du catalogue. */
 final class OfferController extends DatabaseController
 {
     use OfferQueries;
+    use UserQueries;
 
     private const WORK_MODES = ['Sur site', 'Hybride', 'Télétravail'];
 
@@ -81,6 +84,8 @@ final class OfferController extends DatabaseController
         $isAuthenticated = AuthController::isAuthenticated();
         $isStudent = $isAuthenticated && !AuthController::hasRole('admin');
         $userId = $isStudent ? (int) $_SESSION['user_id'] : 0;
+        $student = $isStudent ? $this->findUserById($userId) : null;
+        $matchProfileReady = $student !== null && OfferMatchModel::hasProfileData($student);
         $favoriteIds = $this->fetchFavoriteOfferIds($userId);
 
         if ($offerId > 0) {
@@ -104,6 +109,8 @@ final class OfferController extends DatabaseController
                 'isAuthenticated' => $isAuthenticated,
                 'favoriteIds' => $favoriteIds,
                 'favoritesOnly' => $favoritesOnly,
+                'offerMatches' => $student !== null ? [$offerId => OfferMatchModel::calculate($offer, $student)] : [],
+                'matchProfileReady' => $matchProfileReady,
             ]);
             return;
         }
@@ -126,9 +133,17 @@ final class OfferController extends DatabaseController
             $filters['favorite_user_id'] = $userId;
         }
 
+        $offers = $this->fetchOffers($filters, true);
+        $offerMatches = [];
+        if ($matchProfileReady && $student !== null) {
+            foreach ($offers as $offer) {
+                $offerMatches[$offer->getId()] = OfferMatchModel::calculate($offer, $student);
+            }
+        }
+
         $this->render('front', 'offers', $favoritesOnly ? 'Mes offres favorites' : 'Offres d’emploi et de stage', 'offers', [
             'selectedOffer' => null,
-            'offers' => $this->fetchOffers($filters, true),
+            'offers' => $offers,
             'offerTypes' => $types,
             'search' => $search,
             'selectedType' => $typeId,
@@ -141,15 +156,13 @@ final class OfferController extends DatabaseController
             'isAuthenticated' => $isAuthenticated,
             'favoriteIds' => $favoriteIds,
             'favoritesOnly' => $favoritesOnly,
+            'offerMatches' => $offerMatches,
+            'matchProfileReady' => $matchProfileReady,
         ]);
     }
 
     private function validQueryDate(string $date): string
     {
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
-            || !checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4))) {
-            return '';
-        }
-        return $date;
+        return $this->isValidDate($date) ? $date : '';
     }
 }
