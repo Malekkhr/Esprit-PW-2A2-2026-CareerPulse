@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace CareerPulse\Controllers;
 
 use CareerPulse\CourseLevel;
-use PDOException;
 
 /**
  * Quiz de placement : l'étudiant le passe juste après son inscription (à sa première connexion).
@@ -18,13 +17,6 @@ final class QuizController extends DatabaseController
 
     /** true : l'étudiant peut repasser le quiz depuis son espace (le nouveau résultat remplace l'ancien). */
     private const ALLOW_RETAKE = true;
-
-    /** Colonnes ajoutées à `users` (créées automatiquement si la migration n'a pas été exécutée). */
-    private const QUIZ_COLUMNS = [
-        'level' => 'VARCHAR(20) NULL',
-        'quiz_score' => 'TINYINT UNSIGNED NULL',
-        'quiz_taken_at' => 'DATETIME NULL',
-    ];
 
     /** GET : affiche le quiz ; POST : corrige, enregistre le niveau puis redirige vers le résultat. */
     public function index(): void
@@ -134,26 +126,6 @@ final class QuizController extends DatabaseController
         $sql = 'UPDATE users SET level = :level, quiz_score = :score, quiz_taken_at = NOW() WHERE id = :id';
         $params = ['level' => $level, 'score' => $score, 'id' => $userId];
 
-        try {
-            $this->db->prepare($sql)->execute($params);
-        } catch (PDOException $e) {
-            // 42S22 = colonne inconnue : la migration n'a pas été exécutée -> on crée les colonnes puis on réessaie.
-            if ($e->getCode() !== '42S22') {
-                throw $e;
-            }
-            $this->addQuizColumns();
-            $this->db->prepare($sql)->execute($params);
-        }
-    }
-
-    private function addQuizColumns(): void
-    {
-        foreach (self::QUIZ_COLUMNS as $column => $definition) {
-            // Noms et définitions sont des constantes du code (aucune donnée utilisateur dans ces requêtes).
-            $exists = $this->db->query("SHOW COLUMNS FROM users LIKE '" . $column . "'")->fetch();
-            if (!$exists) {
-                $this->db->exec('ALTER TABLE users ADD COLUMN ' . $column . ' ' . $definition);
-            }
-        }
+        $this->db->prepare($sql)->execute($params);
     }
 }
