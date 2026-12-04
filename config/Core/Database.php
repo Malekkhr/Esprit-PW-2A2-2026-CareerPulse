@@ -17,7 +17,7 @@ final class Database
     public static function getConnexion(): PDO
     {
         if (self::$pdo === null) {
-            $c = require dirname(__DIR__, 2) . '/config/database.php';
+            $c = require dirname(__DIR__) . '/database.php';
             $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $c['host'], $c['port'], $c['name'], $c['charset']);
             try {
                 self::$pdo = new PDO($dsn, $c['user'], $c['password'], [
