@@ -1,6 +1,28 @@
 <?php
 declare(strict_types=1);
 
+// Le serveur PHP local utilise ce fichier comme routeur. Les fichiers CSS,
+// JavaScript et images existants doivent être servis directement.
+if (PHP_SAPI === 'cli-server') {
+    $requestPath = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
+
+    if ($requestPath !== '/') {
+        $relativePath = ltrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $requestPath), DIRECTORY_SEPARATOR);
+        $requestedFile = realpath(__DIR__ . DIRECTORY_SEPARATOR . $relativePath);
+        $documentRoot = realpath(__DIR__);
+
+        if (
+            $requestedFile !== false
+            && $documentRoot !== false
+            && is_file($requestedFile)
+            && strtolower(pathinfo($requestedFile, PATHINFO_EXTENSION)) !== 'php'
+            && str_starts_with(strtolower($requestedFile), strtolower($documentRoot . DIRECTORY_SEPARATOR))
+        ) {
+            return false;
+        }
+    }
+}
+
 // ============================================================================
 // 1. Configuration sécurisée de la session (AVANT session_start)
 // ============================================================================
