@@ -71,6 +71,18 @@
                         <div><p class="cp-eyebrow">PERSONNALISE TON PROFIL</p><h3>La boutique CareerPulse</h3><p class="cp-muted">Échange tes points contre des avatars et des cadres. Les articles achetés restent à toi.</p></div>
                         <div class="cp-shop-balance"><strong><?= (int) $rewardPoints ?></strong><span>points disponibles</span></div>
                     </div>
+                    <?php if ($activeShopPass !== null): ?>
+                        <aside class="cp-shop-pass cp-shop-pass--active">
+                            <img src="app/Views/assets/front/img/shop/free-shop-token.png" alt="">
+                            <div><span class="cp-shop-pass__eyebrow">PASS BOUTIQUE LÉGENDAIRE</span><strong>Toute la boutique est gratuite</strong><p>Actif jusqu’au <?= e(date('d/m/Y à H:i', strtotime((string) $activeShopPass['expires_at']))) ?>. Les articles débloqués restent à toi.</p></div>
+                            <span class="cp-shop-pass__remaining"><?= max(1, (int) ceil((int) $activeShopPass['seconds_left'] / 86400)) ?> j restants</span>
+                        </aside>
+                    <?php else: ?>
+                        <aside class="cp-shop-pass cp-shop-pass--teaser">
+                            <img src="app/Views/assets/front/img/shop/free-shop-token.png" alt="">
+                            <div><span class="cp-shop-pass__eyebrow">DROP LÉGENDAIRE</span><strong>Le Pass boutique · 7 jours</strong><p>1 chance sur 137 500 après validation admin d’une formation.</p></div>
+                        </aside>
+                    <?php endif; ?>
                     <div class="cp-shop-section">
                         <h4>Avatars</h4>
                         <div class="cp-shop-grid">
@@ -83,7 +95,7 @@
                                         <?= csrf_input() ?><input type="hidden" name="item_key" value="<?= e($item['key']) ?>">
                                         <?php if ($item['active']): ?><button class="cp-btn cp-btn--outline cp-btn--sm" type="button" disabled>Équipé</button>
                                         <?php elseif ($item['owned']): ?><input type="hidden" name="action" value="shop_equip"><button class="cp-btn cp-btn--outline cp-btn--sm" type="submit">Équiper</button>
-                                        <?php else: ?><input type="hidden" name="action" value="shop_buy"><button class="cp-btn cp-btn--primary cp-btn--sm" type="submit" <?= !$item['canAfford'] ? 'disabled' : '' ?>><?= (int) $item['points'] ?> pts · Acheter</button><?php endif; ?>
+                                        <?php else: ?><input type="hidden" name="action" value="shop_buy"><button class="cp-btn cp-btn--primary cp-btn--sm" type="submit" <?= !$item['canAfford'] ? 'disabled' : '' ?>><?= $item['freeWithPass'] ? 'Gratuit · Pass actif' : ((int) $item['points']) . ' pts · Acheter' ?></button><?php endif; ?>
                                     </form>
                                 </article>
                             <?php endforeach; ?>
@@ -101,7 +113,7 @@
                                         <?= csrf_input() ?><input type="hidden" name="item_key" value="<?= e($item['key']) ?>">
                                         <?php if ($item['active']): ?><button class="cp-btn cp-btn--outline cp-btn--sm" type="button" disabled>Équipé</button>
                                         <?php elseif ($item['owned']): ?><input type="hidden" name="action" value="shop_equip"><button class="cp-btn cp-btn--outline cp-btn--sm" type="submit">Équiper</button>
-                                        <?php else: ?><input type="hidden" name="action" value="shop_buy"><button class="cp-btn cp-btn--primary cp-btn--sm" type="submit" <?= !$item['canAfford'] ? 'disabled' : '' ?>><?= (int) $item['points'] ?> pts · Acheter</button><?php endif; ?>
+                                        <?php else: ?><input type="hidden" name="action" value="shop_buy"><button class="cp-btn cp-btn--primary cp-btn--sm" type="submit" <?= !$item['canAfford'] ? 'disabled' : '' ?>><?= $item['freeWithPass'] ? 'Gratuit · Pass actif' : ((int) $item['points']) . ' pts · Acheter' ?></button><?php endif; ?>
                                     </form>
                                 </article>
                             <?php endforeach; ?>
@@ -186,4 +198,24 @@
 
         <p class="cp-muted cp-small">Ceci est votre espace personnel (frontoffice). Seuls les administrateurs peuvent accéder au back-office.</p>
     </div>
+    <?php if ($shopPassReveal !== null): ?>
+        <div class="cp-token-overlay">
+            <section class="cp-token-dialog" role="dialog" aria-modal="true" aria-labelledby="cp-token-title">
+                <div class="cp-token-sparkles" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i></div>
+                <p class="cp-token-dialog__eyebrow">INCROYABLE · RÉCOMPENSE ULTRA RARE</p>
+                <h2 id="cp-token-title">Tu as trouvé le Pass boutique !</h2>
+                <p class="cp-token-dialog__lead">Une chance sur 137 500 : tous les avatars et cadres sont gratuits pendant 7 jours.</p>
+                <div class="cp-token-dialog__art"><img src="app/Views/assets/front/img/shop/free-shop-token.png" alt="Jeton doré CareerPulse du Pass boutique"></div>
+                <?php if ((int) $shopPassReveal['seconds_left'] > 0): ?>
+                    <p class="cp-token-dialog__expiry">Ton accès est déjà actif jusqu’au <strong><?= e(date('d/m/Y à H:i', strtotime((string) $shopPassReveal['expires_at']))) ?></strong>. Les articles débloqués restent à toi.</p>
+                <?php else: ?>
+                    <p class="cp-token-dialog__expiry">Ce Pass boutique de 7 jours est maintenant expiré. Tu as tout de même débloqué ce jeton rare !</p>
+                <?php endif; ?>
+                <form method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">
+                    <?= csrf_input() ?><input type="hidden" name="action" value="shop_pass_revealed"><input type="hidden" name="pass_id" value="<?= (int) $shopPassReveal['id'] ?>">
+                    <button class="cp-btn cp-btn--primary cp-token-dialog__button" type="submit">Découvrir ma boutique gratuite ✨</button>
+                </form>
+            </section>
+        </div>
+    <?php endif; ?>
 </main>

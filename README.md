@@ -31,7 +31,7 @@ Ces règles sont vérifiées côté serveur dans `app/Controllers/Admin/OfferCon
 4. Vérifiez `config/database.php` : base `formation`, hôte `localhost`, utilisateur `root` et mot de passe vide (réglages XAMPP par défaut).
 5. Lancez `Lancer_CareerPulse.bat`, puis ouvrez [http://localhost:8000](http://localhost:8000).
 
-Si la base `formation` existe déjà, sélectionnez-la dans phpMyAdmin et importez `database/migration_gamification.sql` pour ajouter les preuves, ajustements de points, badges admin, achats boutique et avatars sans supprimer les données existantes.
+Si la base `formation` existe déjà, sélectionnez-la dans phpMyAdmin et importez `database/migration_gamification.sql` pour ajouter les preuves, ajustements de points, badges admin, achats boutique, avatars et Pass boutique légendaire sans supprimer les données existantes.
 
 MySQL doit rester démarré pendant l’utilisation du site.
 
