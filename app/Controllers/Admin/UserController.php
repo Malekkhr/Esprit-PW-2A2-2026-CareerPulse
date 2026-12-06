@@ -178,8 +178,18 @@ final class UserController extends AdminController
         } elseif ($this->wouldRemoveLastAdmin($target, null, null)) {
             flash('error', 'Opération refusée : il doit rester au moins un administrateur actif.');
         } else {
+            $cvFiles = $this->db->prepare('SELECT cv_file FROM applications WHERE user_id = :id AND cv_file IS NOT NULL');
+            $cvFiles->execute(['id' => $target->getId()]);
+            $cvFiles = $cvFiles->fetchAll(\PDO::FETCH_COLUMN);
+
             $stmt = $this->db->prepare('DELETE FROM users WHERE id = :id');
-            $stmt->execute(['id' => $target->getId()]); // les inscriptions sont supprimées en cascade (FK)
+            $stmt->execute(['id' => $target->getId()]); // inscriptions et candidatures sont supprimées en cascade (FK)
+            foreach ($cvFiles as $cvFile) { // les CV stockés sur disque ne suivent pas la cascade SQL
+                if (preg_match('/^cv-[a-f0-9]{32}\.pdf$/', (string) $cvFile) === 1) {
+                    $path = dirname(__DIR__, 3) . '/storage/applications/' . $cvFile;
+                    if (is_file($path)) { unlink($path); }
+                }
+            }
             flash('success', 'L’utilisateur « ' . $target->getUsername() . ' » a été supprimé.');
         }
         redirect_to('admin/users');

@@ -80,3 +80,20 @@ function redirect_to(string $action, array $parameters = []): never
     header('Location: ' . route($action, $parameters));
     exit;
 }
+
+// ---------------------------------------------------------------------------
+// Affichage des dates (format français) — le résultat est à passer dans e()
+// ---------------------------------------------------------------------------
+function format_datetime(?string $value): string
+{
+    $time = $value !== null && $value !== '' ? strtotime($value) : false;
+
+    return $time === false ? '—' : date('d/m/Y à H:i', $time);
+}
+
+function format_date(?string $value): string
+{
+    $time = $value !== null && $value !== '' ? strtotime($value) : false;
+
+    return $time === false ? '—' : date('d/m/Y', $time);
+}

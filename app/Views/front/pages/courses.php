@@ -67,7 +67,7 @@
                          data-category="<?= e(strtolower($course->getCategory())) ?>"
                          data-level="<?= e(strtolower($course->getLevel())) ?>">
                         <div class="cp-course-media">
-                            <img src="<?= e($course->getImageUrl()) ?>" alt="Illustration de la formation <?= e($course->getTitle()) ?>">
+                            <img src="app/Views/assets/front/img/<?= e($course->getImage()) ?>" alt="Illustration de la formation <?= e($course->getTitle()) ?>">
                             <span class="cp-course-label"><?= e($course->getCategory()) ?></span>
                             <?php if ($isLocked): ?>
                                 <span class="cp-lock-badge"><i class="fa fa-lock" aria-hidden="true"></i> Niveau <?= e($course->getLevel()) ?> requis</span>

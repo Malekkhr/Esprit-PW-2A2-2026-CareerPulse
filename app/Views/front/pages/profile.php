@@ -30,10 +30,6 @@
         </form>
 
         <aside class="cp-panel cp-profile-side">
-            <div class="cp-profile-appearance">
-                <div class="cp-game-avatar cp-frame--<?= e($rewardLoadout['frame_key']) ?>"><img src="<?= e($activeAvatarAsset) ?>" alt="Avatar de <?= e($user->getUsername()) ?>"></div>
-                <div><strong><?= e($user->getUsername()) ?></strong><small>Apparence du profil</small><a href="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">Personnaliser dans la boutique →</a></div>
-            </div>
             <div class="cp-side-head">
                 <h2>Mes formations inscrites</h2>
                 <span class="cp-status-label"><?= count($enrolledCourses) ?></span>
