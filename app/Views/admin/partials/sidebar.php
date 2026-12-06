@@ -16,6 +16,7 @@
                 ['admin/courses', 'Gestion des formations', 'FM'],
                 ['admin/categories', 'Gestion des catégories', 'CT'],
                 ['admin/rewards', 'Récompenses & coupons', 'RC'],
+                ['admin/gamification', 'Gamification', 'GM'],
                 ['admin/offers', 'Gestion des offres', 'OF'],
                 ['admin/offer-types', 'Types d’offres', 'TO'],
                 ['admin/users', 'Gestion des utilisateurs', 'US'],

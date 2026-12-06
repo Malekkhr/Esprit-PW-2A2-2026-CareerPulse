@@ -40,6 +40,8 @@ return [
     'admin/offer-types' => [Admin\OfferTypeController::class, 'index'],
     'admin/categories'  => [Admin\CategoryController::class, 'index'],
     'admin/rewards'     => [Admin\RewardController::class, 'index'],
+    'admin/gamification' => [Admin\GamificationController::class, 'index'],
+    'admin/gamification/evidence' => [Admin\GamificationController::class, 'evidence'],
 
     // CRUD utilisateurs + rôles (écritures : POST + CSRF uniquement)
     'admin/users'        => [Admin\UserController::class, 'index'],

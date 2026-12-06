@@ -6,8 +6,8 @@ CareerPulse est une application PHP/MySQL pour découvrir des formations et des 
 
 - **Étudiant** : inscription avec consentement, connexion, profil, quiz de niveau, formations, offres et offres favorites.
 - **Offres** : recherche et filtres par type, région, mode de travail et statut ; ajout facultatif du logo d’entreprise.
-- **Progression** : points, badges et récompenses après la validation de formations.
-- **Administration** : gestion des formations, catégories, comptes, offres et types d’offres.
+- **Progression** : preuves de fin de formation vérifiées par un administrateur, points, badges de raretés différentes, coupons et boutique d’avatars/cadres.
+- **Administration** : gestion des formations, catégories, comptes, offres, types d’offres et validation des preuves, badges et points de gamification.
 - **CareerPulse Match** : score de compatibilité simple entre le profil étudiant et chaque offre.
 
 ## Règles métier du module Offres
@@ -27,11 +27,11 @@ Ces règles sont vérifiées côté serveur dans `app/Controllers/Admin/OfferCon
 
 1. Placez le dossier du projet (avec `app`, `config` et `database`) où vous le souhaitez.
 2. Démarrez **MySQL** dans XAMPP.
-3. Dans phpMyAdmin, sélectionnez l’onglet **Importer** et importez `database/formation.sql`. Ce fichier contient le schéma complet et les données de démonstration.
+3. Dans phpMyAdmin, sélectionnez l’onglet **Importer** et importez `database/formation.sql`. Ce fichier contient le schéma complet et les données de démonstration, y compris la boutique.
 4. Vérifiez `config/database.php` : base `formation`, hôte `localhost`, utilisateur `root` et mot de passe vide (réglages XAMPP par défaut).
 5. Lancez `Lancer_CareerPulse.bat`, puis ouvrez [http://localhost:8000](http://localhost:8000).
 
-Si la base `formation` existe déjà avec une ancienne structure, sauvegardez vos données. Pour une installation propre, supprimez cette base dans phpMyAdmin, recréez-la en important `database/formation.sql`, puis relancez le site.
+Si la base `formation` existe déjà, sélectionnez-la dans phpMyAdmin et importez `database/migration_gamification.sql` pour ajouter les preuves, ajustements de points, badges admin, achats boutique et avatars sans supprimer les données existantes.
 
 MySQL doit rester démarré pendant l’utilisation du site.
 
