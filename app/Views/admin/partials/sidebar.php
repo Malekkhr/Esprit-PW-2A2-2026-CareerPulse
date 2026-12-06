@@ -15,6 +15,7 @@
                 ['admin/dashboard', 'Vue d’ensemble', 'TB'],
                 ['admin/courses', 'Gestion des formations', 'FM'],
                 ['admin/categories', 'Gestion des catégories', 'CT'],
+                ['admin/quiz', 'Gestion du quiz', 'QZ'],
                 ['admin/rewards', 'Récompenses & coupons', 'RC'],
                 ['admin/gamification', 'Gamification', 'GM'],
                 ['admin/offers', 'Gestion des offres', 'OF'],
