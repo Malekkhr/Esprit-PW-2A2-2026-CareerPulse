@@ -23,6 +23,7 @@ final class AuthController extends DatabaseController
 {
     use UserQueries;
     use CatalogQueries;
+    use ApplicationQueries;
 
     /** Protection anti force brute : 5 échecs => connexion bloquée 5 minutes. */
     private const MAX_LOGIN_ATTEMPTS = 5;
@@ -689,26 +690,17 @@ final class AuthController extends DatabaseController
             $this->forceLogout();
         }
 
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && $this->postIsValid()) {
-            if ($user->getRole() !== 'user') {
-                flash('error', 'La boutique est réservée aux étudiants.');
-                redirect_to('dashboard');
-            }
-            $this->processRewardShopAction($user->getId());
-            redirect_to('dashboard', ['tab' => 'shop']);
-        }
-
         $userId = $user->getId();
         $enrolledCourses = $this->fetchEnrolledCourses($userId);
         $completedCourseIds = $this->fetchCompletedCourseIds($userId);
         $completedCount = count($completedCourseIds);
         $rewardPoints = $this->fetchRewardPoints($userId);
-        $rewardLifetimePoints = $this->fetchRewardLifetimePoints($userId);
+        $this->synchronizeRewardBadges($userId);
 
         $rewardLevels = RewardsCatalog::LEVELS;
         $rewardLevelIndex = 0;
         foreach ($rewardLevels as $index => $level) {
-            if ($rewardLifetimePoints >= $level['min']) {
+            if ($rewardPoints >= $level['min']) {
                 $rewardLevelIndex = $index;
             }
         }
@@ -716,9 +708,9 @@ final class AuthController extends DatabaseController
         $nextRewardLevel = $rewardLevels[$rewardLevelIndex + 1] ?? null;
         if ($nextRewardLevel !== null) {
             $rewardProgress = (int) round(
-                (($rewardLifetimePoints - $currentRewardLevel['min']) / ($nextRewardLevel['min'] - $currentRewardLevel['min'])) * 100
+                (($rewardPoints - $currentRewardLevel['min']) / ($nextRewardLevel['min'] - $currentRewardLevel['min'])) * 100
             );
-            $pointsToNextLevel = $nextRewardLevel['min'] - $rewardLifetimePoints;
+            $pointsToNextLevel = $nextRewardLevel['min'] - $rewardPoints;
         } else {
             $rewardProgress = 100;
             $pointsToNextLevel = 0;
@@ -731,31 +723,10 @@ final class AuthController extends DatabaseController
         }
         unset($badge);
 
-        $purchasedShopItemKeys = $this->fetchPurchasedShopItemKeys($userId);
-        $activeShopPass = RewardShopPassService::findActive($this->db, $userId);
-        $rewardLoadout = $this->fetchRewardLoadout($userId);
-        $shopItems = RewardsCatalog::SHOP_ITEMS;
-        foreach ($shopItems as &$item) {
-            $item['owned'] = in_array($item['key'], $purchasedShopItemKeys, true);
-            $item['active'] = $item['type'] === 'avatar'
-                ? $rewardLoadout['avatar_key'] === $item['key']
-                : $rewardLoadout['frame_key'] === $item['key'];
-            $item['freeWithPass'] = $activeShopPass !== null;
-            $item['canAfford'] = $item['freeWithPass'] || $rewardPoints >= $item['points'];
-        }
-        unset($item);
-        $activeAvatarAsset = 'app/Views/assets/front/img/shop/avatar-default.svg';
-        foreach ($shopItems as $item) {
-            if ($item['type'] === 'avatar' && $item['active']) {
-                $activeAvatarAsset = $item['asset'];
-                break;
-            }
-        }
-
         $nextDiscount = null;
         foreach (RewardsCatalog::DISCOUNTS as $discount) {
-            if ($rewardLifetimePoints < $discount['points']) {
-                $nextDiscount = ['percent' => $discount['percent'], 'points' => $discount['points'] - $rewardLifetimePoints];
+            if ($rewardPoints < $discount['points']) {
+                $nextDiscount = ['percent' => $discount['percent'], 'points' => $discount['points'] - $rewardPoints];
                 break;
             }
         }
@@ -766,7 +737,6 @@ final class AuthController extends DatabaseController
             'completedCourseIds' => $completedCourseIds,
             'completedCount' => $completedCount,
             'rewardPoints' => $rewardPoints,
-            'rewardLifetimePoints' => $rewardLifetimePoints,
             'currentRewardLevel' => $currentRewardLevel,
             'nextRewardLevel' => $nextRewardLevel,
             'rewardProgress' => $rewardProgress,
@@ -774,107 +744,8 @@ final class AuthController extends DatabaseController
             'rewardBadges' => $rewardBadges,
             'rewardCoupons' => $this->fetchRewardCoupons($userId),
             'nextDiscount' => $nextDiscount,
-            'completionSubmissionStatuses' => $this->fetchCompletionSubmissionStatuses($userId),
-            'shopPassReveal' => RewardShopPassService::findPendingReveal($this->db, $userId),
-            'activeShopPass' => $activeShopPass,
-            'shopItems' => $shopItems,
-            'purchasedShopItemKeys' => $purchasedShopItemKeys,
-            'rewardLoadout' => $rewardLoadout,
-            'activeAvatarAsset' => $activeAvatarAsset,
-            'activeRewardTab' => ($_GET['tab'] ?? '') === 'shop' ? 'shop' : 'progress',
+            'applicationStats' => $this->applicationStats($userId),
+            'upcomingInterviews' => $this->fetchUpcomingInterviews($userId, 3),
         ]);
-    }
-
-    private function processRewardShopAction(int $userId): void
-    {
-        $action = (string) ($_POST['action'] ?? '');
-        $itemKey = trim((string) ($_POST['item_key'] ?? ''));
-        if ($action === 'shop_pass_revealed') {
-            RewardShopPassService::markRevealed($this->db, $userId, (int) ($_POST['pass_id'] ?? 0));
-            return;
-        }
-        $item = null;
-        foreach (RewardsCatalog::SHOP_ITEMS as $candidate) {
-            if ($candidate['key'] === $itemKey) {
-                $item = $candidate;
-                break;
-            }
-        }
-        if ($action === 'shop_equip' && $itemKey === 'avatar-default') {
-            $item = ['key' => $itemKey, 'type' => 'avatar', 'points' => 0];
-        } elseif ($action === 'shop_equip' && $itemKey === 'frame-none') {
-            $item = ['key' => $itemKey, 'type' => 'frame', 'points' => 0];
-        }
-
-        if ($item === null) {
-            flash('error', 'Cet article n’existe pas dans la boutique.');
-            return;
-        }
-
-        try {
-            $this->db->beginTransaction();
-            $lockUser = $this->db->prepare('SELECT id FROM users WHERE id = :id FOR UPDATE');
-            $lockUser->execute(['id' => $userId]);
-            if (!$lockUser->fetchColumn()) {
-                throw new \RuntimeException('Compte introuvable.');
-            }
-
-            if ($action === 'shop_buy') {
-                $freeShopPass = RewardShopPassService::findActive($this->db, $userId) !== null;
-                $purchasePrice = $freeShopPass ? 0 : (int) $item['points'];
-                $owned = $this->db->prepare('SELECT 1 FROM reward_shop_purchases WHERE user_id = :user_id AND item_key = :item_key LIMIT 1');
-                $owned->execute(['user_id' => $userId, 'item_key' => $itemKey]);
-                if ($owned->fetchColumn()) {
-                    $this->db->rollBack();
-                    flash('error', 'Tu possèdes déjà cet article.');
-                    return;
-                }
-                if ($this->fetchRewardPoints($userId) < $purchasePrice) {
-                    $this->db->rollBack();
-                    flash('error', 'Tu n’as pas encore assez de points pour cet article.');
-                    return;
-                }
-                $purchase = $this->db->prepare(
-                    'INSERT INTO reward_shop_purchases (user_id, item_key, points_spent) VALUES (:user_id, :item_key, :points)'
-                );
-                $purchase->execute(['user_id' => $userId, 'item_key' => $itemKey, 'points' => $purchasePrice]);
-                $this->db->commit();
-                flash('success', $freeShopPass ? 'Article débloqué gratuitement grâce au Pass boutique !' : 'Article acheté ! Tu peux maintenant l’équiper.');
-                return;
-            }
-
-            if ($action !== 'shop_equip') {
-                $this->db->rollBack();
-                flash('error', 'Action boutique invalide.');
-                return;
-            }
-
-            if (!in_array($itemKey, ['avatar-default', 'frame-none'], true)) {
-                $owned = $this->db->prepare('SELECT 1 FROM reward_shop_purchases WHERE user_id = :user_id AND item_key = :item_key LIMIT 1');
-                $owned->execute(['user_id' => $userId, 'item_key' => $itemKey]);
-                if (!$owned->fetchColumn()) {
-                    $this->db->rollBack();
-                    flash('error', 'Achète cet article avant de l’équiper.');
-                    return;
-                }
-            }
-
-            $loadout = $this->fetchRewardLoadout($userId);
-            $avatarKey = $item['type'] === 'avatar' ? $itemKey : $loadout['avatar_key'];
-            $frameKey = $item['type'] === 'frame' ? $itemKey : $loadout['frame_key'];
-            $saveLook = $this->db->prepare(
-                'INSERT INTO user_reward_loadouts (user_id, avatar_key, frame_key)
-                 VALUES (:user_id, :avatar_key, :frame_key)
-                 ON DUPLICATE KEY UPDATE avatar_key = VALUES(avatar_key), frame_key = VALUES(frame_key)'
-            );
-            $saveLook->execute(['user_id' => $userId, 'avatar_key' => $avatarKey, 'frame_key' => $frameKey]);
-            $this->db->commit();
-            flash('success', 'Ton apparence a été mise à jour.');
-        } catch (\Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-            throw $e;
-        }
     }
 }

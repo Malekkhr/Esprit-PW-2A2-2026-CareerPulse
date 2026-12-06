@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace CareerPulse\Controllers;
 
 use CareerPulse\CourseLevel;
+use CareerPulse\RewardsCatalog;
 
 /**
  * Catalogue public des formations + page détail + inscription / désinscription.
@@ -126,17 +127,18 @@ final class CourseController extends DatabaseController
                 if (!AuthController::hasRole('user')) {
                     flash('error', 'Seuls les étudiants peuvent valider une formation.');
                 } else {
-                    $result = $this->submitCourseEvidence($userId, $courseId);
-                    $messages = [
-                        'submitted' => ['success', 'Preuve envoyée. L’admin la vérifiera avant de t’accorder les 100 points et un badge.'],
-                        'pending' => ['error', 'Une preuve pour cette formation attend déjà la validation de l’admin.'],
-                        'already' => ['error', 'Cette formation est déjà validée et ses points ont été attribués.'],
-                        'not_enrolled' => ['error', 'Inscris-toi à cette formation avant d’envoyer une preuve.'],
-                        'missing_file' => ['error', 'Ajoute une preuve de fin de formation (PDF, JPG ou PNG).'],
-                        'invalid_file' => ['error', 'Le fichier doit être un PDF, JPG ou PNG de 5 Mo maximum.'],
-                    ];
-                    [$kind, $message] = $messages[$result] ?? ['error', 'La preuve n’a pas pu être envoyée. Réessaie.'];
-                    flash($kind, $message);
+                    $result = $this->completeCourse($userId, $courseId);
+                    if ($result === 'completed_10') {
+                        flash('success', 'Formation validée : +100 points et réduction de 10 % débloquée !');
+                    } elseif ($result === 'completed_5') {
+                        flash('success', 'Formation validée : +100 points et réduction de 5 % débloquée !');
+                    } elseif ($result === 'completed') {
+                        flash('success', 'Formation validée ! Tu gagnes 100 points.');
+                    } elseif ($result === 'already') {
+                        flash('error', 'Cette formation est déjà validée : les points ne sont attribués qu’une fois.');
+                    } else {
+                        flash('error', 'Inscris-toi à cette formation avant de la valider.');
+                    }
                 }
             } elseif ($action === 'unenroll') {
                 if ($this->isCourseCompleted($userId, $courseId)) {
@@ -184,32 +186,9 @@ final class CourseController extends DatabaseController
         return (bool) $stmt->fetchColumn();
     }
 
-    /** Stocke une preuve privée; les points et badges arrivent après validation par un admin. */
-    private function submitCourseEvidence(int $userId, int $courseId): string
+    /** Enregistre une fin de formation une seule fois, attribue les points et crée les récompenses. */
+    private function completeCourse(int $userId, int $courseId): string
     {
-        $file = $_FILES['completion_proof'] ?? null;
-        if (!is_array($file) || (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-            return 'missing_file';
-        }
-        if ((int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            return 'invalid_file';
-        }
-        $size = (int) ($file['size'] ?? 0);
-        if ($size < 1 || $size > 5 * 1024 * 1024 || !is_uploaded_file((string) ($file['tmp_name'] ?? ''))) {
-            return 'invalid_file';
-        }
-        $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $mimeType = (string) $finfo->file((string) $file['tmp_name']);
-        if (!in_array($mimeType, ['application/pdf', 'image/jpeg', 'image/png'], true)) {
-            return 'invalid_file';
-        }
-        $proofData = file_get_contents((string) $file['tmp_name']);
-        if (!is_string($proofData) || $proofData === '') {
-            return 'invalid_file';
-        }
-        $originalName = trim(basename(str_replace('\\', '/', (string) ($file['name'] ?? 'preuve'))));
-        $originalName = mb_substr(preg_replace('/[^\pL\pN ._()\-]/u', '', $originalName) ?: 'preuve', 0, 180);
-
         $this->db->beginTransaction();
         try {
             $enrollment = $this->db->prepare(
@@ -230,30 +209,38 @@ final class CourseController extends DatabaseController
                 return 'already';
             }
 
-            $pending = $this->db->prepare(
-                "SELECT id FROM course_completion_submissions WHERE user_id = :user_id AND course_id = :course_id AND status = 'pending' LIMIT 1 FOR UPDATE"
+            $insert = $this->db->prepare(
+                'INSERT IGNORE INTO course_completions (user_id, course_id, points_awarded) VALUES (:user_id, :course_id, 100)'
             );
-            $pending->execute(['user_id' => $userId, 'course_id' => $courseId]);
-            if ($pending->fetchColumn()) {
+            $insert->execute(['user_id' => $userId, 'course_id' => $courseId]);
+            if ($insert->rowCount() === 0) {
                 $this->db->commit();
-                return 'pending';
+                return 'already';
             }
 
-            $insert = $this->db->prepare(
-                'INSERT INTO course_completion_submissions
-                 (user_id, course_id, original_name, mime_type, proof_size, proof_data)
-                 VALUES (:user_id, :course_id, :original_name, :mime_type, :proof_size, :proof_data)'
-            );
-            $insert->bindValue(':user_id', $userId, \PDO::PARAM_INT);
-            $insert->bindValue(':course_id', $courseId, \PDO::PARAM_INT);
-            $insert->bindValue(':original_name', $originalName, \PDO::PARAM_STR);
-            $insert->bindValue(':mime_type', $mimeType, \PDO::PARAM_STR);
-            $insert->bindValue(':proof_size', $size, \PDO::PARAM_INT);
-            $insert->bindValue(':proof_data', $proofData, \PDO::PARAM_LOB);
-            $insert->execute();
+            $this->synchronizeRewardBadges($userId);
+            $points = $this->fetchRewardPoints($userId);
+            $newDiscount = 0;
+            foreach (RewardsCatalog::DISCOUNTS as $discount) {
+                if ($points >= $discount['points']) {
+                    $coupon = 'CP' . $discount['percent'] . '-' . strtoupper(bin2hex(random_bytes(5)));
+                    $reward = $this->db->prepare(
+                        'INSERT IGNORE INTO reward_coupons (user_id, reward_percent, coupon_code) VALUES (:user_id, :percent, :code)'
+                    );
+                    $reward->execute([
+                        'user_id' => $userId,
+                        'percent' => $discount['percent'],
+                        'code' => $coupon,
+                    ]);
+                    if ($reward->rowCount() > 0) {
+                        $newDiscount = $discount['percent'];
+                    }
+                }
+            }
 
             $this->db->commit();
-            return 'submitted';
+
+            return $newDiscount > 0 ? 'completed_' . $newDiscount : 'completed';
         } catch (\Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();

@@ -17,7 +17,7 @@ trait CatalogQueries
     private function courseColumns(): string
     {
         return 'co.id, co.category_id, co.title, COALESCE(ca.name, co.category) AS category,
-                co.duration, co.level, co.image, co.logo, co.skills, co.description, co.status, co.created_at';
+                co.duration, co.level, co.image, co.skills, co.description, co.status, co.created_at';
     }
 
     /** @return CategoryModel[] */
@@ -95,27 +95,10 @@ trait CatalogQueries
 
     private function fetchRewardPoints(int $userId): int
     {
-        $stmt = $this->db->prepare(
-            'SELECT
-                COALESCE((SELECT SUM(points_awarded) FROM course_completions WHERE user_id = :earned_user), 0)
-                + COALESCE((SELECT SUM(delta_points) FROM reward_point_adjustments WHERE user_id = :adjusted_user), 0)
-                - COALESCE((SELECT SUM(points_spent) FROM reward_shop_purchases WHERE user_id = :spent_user), 0)'
-        );
-        $stmt->execute(['earned_user' => $userId, 'adjusted_user' => $userId, 'spent_user' => $userId]);
+        $stmt = $this->db->prepare('SELECT COALESCE(SUM(points_awarded), 0) FROM course_completions WHERE user_id = :user_id');
+        $stmt->execute(['user_id' => $userId]);
 
-        return max(0, (int) $stmt->fetchColumn());
-    }
-
-    /** Total de progression gagné (sert aux niveaux, qui ne baissent pas lors d'un achat boutique). */
-    private function fetchRewardLifetimePoints(int $userId): int
-    {
-        $stmt = $this->db->prepare(
-            'SELECT COALESCE((SELECT SUM(points_awarded) FROM course_completions WHERE user_id = :earned_user), 0)
-                    + COALESCE((SELECT SUM(delta_points) FROM reward_point_adjustments WHERE user_id = :adjusted_user), 0)'
-        );
-        $stmt->execute(['earned_user' => $userId, 'adjusted_user' => $userId]);
-
-        return max(0, (int) $stmt->fetchColumn());
+        return (int) $stmt->fetchColumn();
     }
 
     /** @return string[] clés des badges débloqués */
@@ -127,44 +110,19 @@ trait CatalogQueries
         return array_map('strval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
     }
 
-    /** Dernière demande de validation par formation, pour afficher son état au membre. */
-    private function fetchCompletionSubmissionStatuses(int $userId): array
+    /** Synchronise les badges selon le nombre de formations terminées. */
+    private function synchronizeRewardBadges(int $userId): void
     {
-        $stmt = $this->db->prepare(
-            'SELECT course_id, status, review_note, submitted_at
-             FROM course_completion_submissions
-             WHERE user_id = :user_id
-             ORDER BY submitted_at DESC, id DESC'
-        );
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM course_completions WHERE user_id = :user_id');
         $stmt->execute(['user_id' => $userId]);
-        $statuses = [];
-        foreach ($stmt->fetchAll() as $row) {
-            $courseId = (int) $row['course_id'];
-            if (!isset($statuses[$courseId])) {
-                $statuses[$courseId] = $row;
+        $completedCount = (int) $stmt->fetchColumn();
+        $insert = $this->db->prepare('INSERT IGNORE INTO user_badges (user_id, badge_key) VALUES (:user_id, :badge_key)');
+
+        foreach (RewardsCatalog::BADGES as $badge) {
+            if ($completedCount >= $badge['required']) {
+                $insert->execute(['user_id' => $userId, 'badge_key' => $badge['key']]);
             }
         }
-
-        return $statuses;
-    }
-
-    /** @return string[] clés des cosmétiques déjà achetés */
-    private function fetchPurchasedShopItemKeys(int $userId): array
-    {
-        $stmt = $this->db->prepare('SELECT item_key FROM reward_shop_purchases WHERE user_id = :user_id');
-        $stmt->execute(['user_id' => $userId]);
-
-        return array_map('strval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
-    }
-
-    /** Apparence active du membre. */
-    private function fetchRewardLoadout(int $userId): array
-    {
-        $stmt = $this->db->prepare('SELECT avatar_key, frame_key FROM user_reward_loadouts WHERE user_id = :user_id LIMIT 1');
-        $stmt->execute(['user_id' => $userId]);
-        $loadout = $stmt->fetch();
-
-        return $loadout ?: ['avatar_key' => 'avatar-default', 'frame_key' => 'frame-none'];
     }
 
     /** @return array<int, array<string, mixed>> */

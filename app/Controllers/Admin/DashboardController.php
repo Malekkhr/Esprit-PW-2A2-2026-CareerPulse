@@ -24,6 +24,8 @@ final class DashboardController extends AdminController
             'adminCount' => $this->countUsers('admin'),
             'enrollmentCount' => (int) $this->db->query('SELECT COUNT(*) FROM course_enrollments')->fetchColumn(),
             'courses' => array_slice($courses, 0, 5),
+            'applicationCount' => (int) $this->db->query('SELECT COUNT(*) FROM applications')->fetchColumn(),
+            'pendingApplicationCount' => (int) $this->db->query("SELECT COUNT(*) FROM applications WHERE status = 'Envoyée'")->fetchColumn(),
         ]);
     }
 

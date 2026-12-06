@@ -26,11 +26,7 @@ trait OfferQueries
             . ' GROUP BY ot.id, ot.name, ot.description, ot.status, ot.created_at
                 ORDER BY ot.name ASC';
 
-        $types = [];
-        foreach ($this->db->query($sql)->fetchAll() as $row) {
-            $types[] = OfferTypeModel::fromArray($row);
-        }
-        return $types;
+        return array_map(static fn (array $row): OfferTypeModel => OfferTypeModel::fromArray($row), $this->db->query($sql)->fetchAll());
     }
 
     private function findOfferType(int $id, bool $activeOnly = false): ?OfferTypeModel
@@ -106,11 +102,7 @@ trait OfferQueries
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
 
-        $offers = [];
-        foreach ($stmt->fetchAll() as $row) {
-            $offers[] = OfferModel::fromArray($row);
-        }
-        return $offers;
+        return array_map(static fn (array $row): OfferModel => OfferModel::fromArray($row), $stmt->fetchAll());
     }
 
     private function findOffer(int $id, bool $publicOnly = false): ?OfferModel
@@ -137,11 +129,7 @@ trait OfferQueries
         $stmt = $this->db->prepare('SELECT offer_id FROM offer_favorites WHERE user_id = :user_id');
         $stmt->execute(['user_id' => $userId]);
 
-        $ids = [];
-        foreach ($stmt->fetchAll(\PDO::FETCH_COLUMN) as $offerId) {
-            $ids[] = (int) $offerId;
-        }
-        return $ids;
+        return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
     }
 
     /** @return OfferModel[] Offres favorites encore publiées et disponibles. */
@@ -158,11 +146,7 @@ trait OfferQueries
         $stmt = $this->db->prepare($sql);
         $stmt->execute(['user_id' => $userId]);
 
-        $offers = [];
-        foreach ($stmt->fetchAll() as $row) {
-            $offers[] = OfferModel::fromArray($row);
-        }
-        return $offers;
+        return array_map(static fn (array $row): OfferModel => OfferModel::fromArray($row), $stmt->fetchAll());
     }
 
     /** @return string[] Regions available in the current offer catalogue. */
@@ -172,20 +156,7 @@ trait OfferQueries
             . ($publicOnly ? " AND o.status = 'Publiée' AND ot.status = 'active' AND (o.deadline IS NULL OR o.deadline >= CURDATE())" : '')
             . ' ORDER BY o.region ASC';
 
-        $regions = [];
-        foreach ($this->db->query($sql)->fetchAll(\PDO::FETCH_COLUMN) as $region) {
-            $regions[] = (string) $region;
-        }
-        return $regions;
-    }
-
-    private function isValidDate(string $date): bool
-    {
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
-            return false;
-        }
-
-        return checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4));
+        return array_map('strval', $this->db->query($sql)->fetchAll(\PDO::FETCH_COLUMN));
     }
 
     private function countOffersForType(int $typeId): int
