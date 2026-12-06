@@ -24,6 +24,7 @@ final class CourseController extends AdminController
             if ($action === 'delete') {
                 $id = (int) ($_POST['course_id'] ?? 0);
                 if ($id > 0) {
+                    $this->removeUploadedLogo($this->findCourse($id)?->getLogo() ?? '');
                     $this->deleteCourse($id);
                     flash('success', 'La formation a été supprimée.');
                 }
@@ -42,6 +43,12 @@ final class CourseController extends AdminController
             $category = $categoryId > 0 ? $this->findCategory($categoryId) : null;
 
             $errors = $this->validateCourse($title, $category !== null, $duration, $skills, $description);
+            $logoError = $this->validateLogoUpload();
+            if ($logoError !== null) {
+                $errors[] = $logoError;
+            }
+            $existingCourse = $action === 'update' ? $this->findCourse((int) ($_POST['course_id'] ?? 0)) : null;
+            $removeLogo = $existingCourse !== null && (string) ($_POST['remove_logo'] ?? '') === '1';
             if ($errors !== []) {
                 // On garde la saisie : l'administrateur corrige au lieu de tout retaper.
                 flash('error', implode(' ', $errors));
@@ -63,7 +70,15 @@ final class CourseController extends AdminController
                 'skills' => $skills,
                 'description' => $description,
                 'status' => in_array($status, self::ALLOWED_STATUS, true) ? $status : 'Publiée',
+                'logo' => $removeLogo ? '' : ($existingCourse?->getLogo() ?? ''),
             ];
+            $newLogo = $this->storeUploadedLogo();
+            if ($newLogo !== null) {
+                $payload['logo'] = $newLogo;
+            }
+            if (($newLogo !== null || $removeLogo) && $existingCourse !== null) {
+                $this->removeUploadedLogo($existingCourse->getLogo());
+            }
 
             if ($action === 'update') {
                 $id = (int) ($_POST['course_id'] ?? 0);
@@ -121,8 +136,8 @@ final class CourseController extends AdminController
     private function createCourse(array $d): void
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO courses (category_id, title, category, duration, level, image, skills, description, status)
-             VALUES (:category_id, :title, :category, :duration, :level, :image, :skills, :description, :status)'
+            'INSERT INTO courses (category_id, title, category, duration, level, image, logo, skills, description, status)
+             VALUES (:category_id, :title, :category, :duration, :level, :image, :logo, :skills, :description, :status)'
         );
         $stmt->execute($d);
     }
@@ -132,10 +147,42 @@ final class CourseController extends AdminController
         $stmt = $this->db->prepare(
             'UPDATE courses
              SET category_id = :category_id, title = :title, category = :category, duration = :duration,
-                 level = :level, image = :image, skills = :skills, description = :description, status = :status
+                 level = :level, image = :image, logo = :logo, skills = :skills, description = :description, status = :status
              WHERE id = :id'
         );
         $stmt->execute($d + ['id' => $id]);
+    }
+
+    private function validateLogoUpload(): ?string
+    {
+        $file = $_FILES['logo'] ?? null;
+        if ($file === null || (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) { return null; }
+        if ((int) $file['error'] !== UPLOAD_ERR_OK) { return 'Le téléversement du logo a échoué.'; }
+        if ((int) ($file['size'] ?? 0) > 2 * 1024 * 1024) { return 'Le logo doit faire 2 Mo maximum.'; }
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file((string) ($file['tmp_name'] ?? ''));
+        if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) { return 'Le logo doit être une image PNG, JPG ou WebP.'; }
+        return null;
+    }
+
+    private function storeUploadedLogo(): ?string
+    {
+        $file = $_FILES['logo'] ?? null;
+        if ($file === null || (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) { return null; }
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file((string) $file['tmp_name']);
+        $extension = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$mime] ?? null;
+        if ($extension === null) { return null; }
+        $directory = dirname(__DIR__, 3) . '/app/Views/assets/front/img/courses';
+        if (!is_dir($directory)) { mkdir($directory, 0755, true); }
+        $filename = 'course-' . bin2hex(random_bytes(12)) . '.' . $extension;
+        if (!move_uploaded_file((string) $file['tmp_name'], $directory . '/' . $filename)) { return null; }
+        return 'app/Views/assets/front/img/courses/' . $filename;
+    }
+
+    private function removeUploadedLogo(string $path): void
+    {
+        if (preg_match('~^app/Views/assets/front/img/courses/course-[a-f0-9]{24}\.(?:jpg|png|webp)$~', $path) !== 1) { return; }
+        $file = dirname(__DIR__, 3) . '/' . $path;
+        if (is_file($file)) { unlink($file); }
     }
 
     private function deleteCourse(int $id): void

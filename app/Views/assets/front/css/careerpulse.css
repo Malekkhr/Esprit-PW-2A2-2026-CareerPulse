@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    CareerPulse — Front-office
    CSS3 pur : Flexbox + Grid Layout + Responsive mobile-first (sans framework)
    Chapitre 3 : Flexbox & Grid
@@ -1041,3 +1041,5 @@ textarea.cp-input { resize: vertical; }
 .cp-shop-heading { align-items: flex-start; }
 .cp-shop-balance { min-width: 82px; padding: 9px; }
 }
+/* Logo de formation téléversé : affiché en entier, sans recadrage. */
+.cp-course-media img[src*="/courses/"], .cp-course-detail-hero img[src*="/courses/"] { object-fit: contain; background: #fff; padding: 12px; }
