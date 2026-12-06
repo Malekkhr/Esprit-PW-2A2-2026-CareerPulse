@@ -9,6 +9,9 @@
         <?php if ($user->getRole() === 'user'): ?>
             <section class="cp-panel cp-dashboard-gamification" aria-labelledby="cp-reward-title">
                 <div class="cp-game-header">
+                    <div class="cp-game-avatar cp-frame--<?= e($rewardLoadout['frame_key']) ?>">
+                        <img src="<?= e($activeAvatarAsset) ?>" alt="Avatar de profil">
+                    </div>
                     <img class="cp-game-emblem" src="app/Views/assets/front/img/cp-crown-emblem.svg" alt="Couronne CareerPulse">
                     <div class="cp-game-title">
                         <p class="cp-eyebrow">TON PARCOURS CAREERPULSE</p>
@@ -18,6 +21,12 @@
                     <div class="cp-game-score"><strong><?= (int) $rewardPoints ?></strong><span>POINTS</span></div>
                 </div>
 
+                <nav class="cp-game-tabs" aria-label="Récompenses">
+                    <a href="<?= e(route('dashboard', ['tab' => 'progress'])) ?>" class="<?= $activeRewardTab === 'progress' ? 'is-active' : '' ?>" <?= $activeRewardTab === 'progress' ? 'aria-current="page"' : '' ?>>Mon parcours</a>
+                    <a href="<?= e(route('dashboard', ['tab' => 'shop'])) ?>" class="<?= $activeRewardTab === 'shop' ? 'is-active' : '' ?>" <?= $activeRewardTab === 'shop' ? 'aria-current="page"' : '' ?>>Boutique <span><?= (int) $rewardPoints ?> pts</span></a>
+                </nav>
+
+                <?php if ($activeRewardTab === 'progress'): ?>
                 <div class="cp-game-progress-wrap">
                     <?php if ($nextRewardLevel !== null): ?>
                         <div class="cp-game-progress-label"><span>Prochain niveau : <?= e($nextRewardLevel['name']) ?></span><strong><?= (int) $pointsToNextLevel ?> pts restants</strong></div>
@@ -25,7 +34,7 @@
                         <div class="cp-game-progress-label"><span>Niveau maximum atteint</span><strong>CareerPulse te couronne !</strong></div>
                     <?php endif; ?>
                     <div class="cp-game-progress" role="progressbar" aria-label="Progression vers le prochain niveau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $rewardProgress ?>"><span style="width: <?= (int) $rewardProgress ?>%"></span></div>
-                    <p class="cp-game-hint">Termine une formation inscrite pour gagner <strong>100 points</strong>.</p>
+                    <p class="cp-game-hint">Les niveaux suivent tes points gagnés au total (<?= (int) $rewardLifetimePoints ?> pts). Les points disponibles servent aux achats de la boutique. Une formation validée rapporte <strong>100 points</strong>.</p>
                 </div>
 
                 <div class="cp-game-lower">
@@ -35,8 +44,8 @@
                             <?php foreach ($rewardBadges as $badge): ?>
                                 <div class="cp-game-badge<?= $badge['unlocked'] ? ' is-unlocked' : '' ?>" title="<?= e($badge['description']) ?>">
                                     <span class="cp-game-badge-icon"><img src="app/Views/assets/front/img/badges/<?= e($badge['icon']) ?>" alt="" aria-hidden="true"></span>
-                                    <span><strong><?= e($badge['name']) ?></strong><small><?= e($badge['description']) ?></small></span>
-                                    <?php if (!$badge['unlocked']): ?><em><?= max(0, (int) $badge['required'] - (int) $completedCount) ?> restante(s)</em><?php endif; ?>
+                                    <span><strong><?= e($badge['name']) ?></strong><small><?= e($badge['description']) ?></small><em class="cp-rarity cp-rarity--<?= e($badge['rarity']) ?>"><?= e(\CareerPulse\RewardsCatalog::RARITIES[$badge['rarity']]['label']) ?></em></span>
+                                    <small class="cp-game-badge-state"><?= $badge['unlocked'] ? 'Badge attribué' : 'Attribué par l’admin après vérification' ?></small>
                                 </div>
                             <?php endforeach; ?>
                         </div>
@@ -57,6 +66,56 @@
                         <?php endif; ?>
                     </div>
                 </div>
+                <?php else: ?>
+                    <div class="cp-shop-heading">
+                        <div><p class="cp-eyebrow">PERSONNALISE TON PROFIL</p><h3>La boutique CareerPulse</h3><p class="cp-muted">Échange tes points contre des avatars et des cadres. Les articles achetés restent à toi.</p></div>
+                        <div class="cp-shop-balance"><strong><?= (int) $rewardPoints ?></strong><span>points disponibles</span></div>
+                    </div>
+                    <div class="cp-shop-section">
+                        <h4>Avatars</h4>
+                        <div class="cp-shop-grid">
+                            <?php foreach ($shopItems as $item): if ($item['type'] !== 'avatar') { continue; } ?>
+                                <article class="cp-shop-card cp-shop-card--<?= e($item['rarity']) ?>">
+                                    <div class="cp-shop-preview"><img src="<?= e($item['asset']) ?>" alt="Avatar <?= e($item['name']) ?>"></div>
+                                    <span class="cp-rarity cp-rarity--<?= e($item['rarity']) ?>"><?= e(\CareerPulse\RewardsCatalog::RARITIES[$item['rarity']]['label']) ?></span>
+                                    <h5><?= e($item['name']) ?></h5><p><?= e($item['description']) ?></p>
+                                    <form method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">
+                                        <?= csrf_input() ?><input type="hidden" name="item_key" value="<?= e($item['key']) ?>">
+                                        <?php if ($item['active']): ?><button class="cp-btn cp-btn--outline cp-btn--sm" type="button" disabled>Équipé</button>
+                                        <?php elseif ($item['owned']): ?><input type="hidden" name="action" value="shop_equip"><button class="cp-btn cp-btn--outline cp-btn--sm" type="submit">Équiper</button>
+                                        <?php else: ?><input type="hidden" name="action" value="shop_buy"><button class="cp-btn cp-btn--primary cp-btn--sm" type="submit" <?= !$item['canAfford'] ? 'disabled' : '' ?>><?= (int) $item['points'] ?> pts · Acheter</button><?php endif; ?>
+                                    </form>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <div class="cp-shop-section">
+                        <h4>Cadres de profil</h4>
+                        <div class="cp-shop-grid">
+                            <?php foreach ($shopItems as $item): if ($item['type'] !== 'frame') { continue; } ?>
+                                <article class="cp-shop-card cp-shop-card--<?= e($item['rarity']) ?>">
+                                    <div class="cp-shop-preview cp-shop-frame-preview cp-frame--<?= e($item['key']) ?>"><img src="<?= e($activeAvatarAsset) ?>" alt="Aperçu du cadre <?= e($item['name']) ?>"></div>
+                                    <span class="cp-rarity cp-rarity--<?= e($item['rarity']) ?>"><?= e(\CareerPulse\RewardsCatalog::RARITIES[$item['rarity']]['label']) ?></span>
+                                    <h5><?= e($item['name']) ?></h5><p><?= e($item['description']) ?></p>
+                                    <form method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">
+                                        <?= csrf_input() ?><input type="hidden" name="item_key" value="<?= e($item['key']) ?>">
+                                        <?php if ($item['active']): ?><button class="cp-btn cp-btn--outline cp-btn--sm" type="button" disabled>Équipé</button>
+                                        <?php elseif ($item['owned']): ?><input type="hidden" name="action" value="shop_equip"><button class="cp-btn cp-btn--outline cp-btn--sm" type="submit">Équiper</button>
+                                        <?php else: ?><input type="hidden" name="action" value="shop_buy"><button class="cp-btn cp-btn--primary cp-btn--sm" type="submit" <?= !$item['canAfford'] ? 'disabled' : '' ?>><?= (int) $item['points'] ?> pts · Acheter</button><?php endif; ?>
+                                    </form>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <form method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>" class="cp-shop-reset">
+                        <?= csrf_input() ?><input type="hidden" name="action" value="shop_equip"><input type="hidden" name="item_key" value="avatar-default">
+                        <button class="cp-btn cp-btn--outline cp-btn--sm" type="submit">Réinitialiser mon avatar</button>
+                    </form>
+                    <form method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>" class="cp-shop-reset">
+                        <?= csrf_input() ?><input type="hidden" name="action" value="shop_equip"><input type="hidden" name="item_key" value="frame-none">
+                        <button class="cp-btn cp-btn--outline cp-btn--sm" type="submit">Retirer mon cadre</button>
+                    </form>
+                <?php endif; ?>
             </section>
         <?php endif; ?>
         <section class="cp-panel cp-dashboard-info">
@@ -96,7 +155,7 @@
             <?php else: ?>
                 <ul class="cp-enrolled cp-enrolled--progress">
                     <?php foreach ($enrolledCourses as $course): ?>
-                        <?php $isCompleted = in_array((int) $course->getId(), $completedCourseIds, true); ?>
+                        <?php $courseId = (int) $course->getId(); $isCompleted = in_array($courseId, $completedCourseIds, true); $submission = $completionSubmissionStatuses[$courseId] ?? null; ?>
                         <li>
                             <div>
                                 <strong><a href="<?= e(route('course', ['id' => $course->getId()])) ?>"><?= e($course->getTitle()) ?></a></strong>
@@ -104,12 +163,16 @@
                             </div>
                             <?php if ($user->getRole() === 'user' && $isCompleted): ?>
                                 <span class="cp-completed-label"><i class="fa fa-check-circle" aria-hidden="true"></i> Terminée · +100 pts</span>
+                            <?php elseif ($user->getRole() === 'user' && ($submission['status'] ?? '') === 'pending'): ?>
+                                <span class="cp-completion-state cp-completion-state--pending">Preuve envoyée · en attente</span>
                             <?php elseif ($user->getRole() === 'user'): ?>
-                                <form method="post" action="<?= e(route('courses')) ?>" class="cp-completion-form">
+                                <?php if (($submission['status'] ?? '') === 'rejected' && !empty($submission['review_note'])): ?><p class="cp-completion-rejected">Preuve refusée : <?= e($submission['review_note']) ?>. Tu peux en envoyer une nouvelle.</p><?php endif; ?>
+                                <form method="post" enctype="multipart/form-data" action="<?= e(route('courses')) ?>" class="cp-completion-form">
                                     <?= csrf_input() ?>
                                     <input type="hidden" name="action" value="complete">
-                                    <input type="hidden" name="course_id" value="<?= (int) $course->getId() ?>">
-                                    <button type="submit" class="cp-btn cp-btn--outline cp-btn--sm">Marquer terminée · +100 pts</button>
+                                    <input type="hidden" name="course_id" value="<?= $courseId ?>">
+                                    <label class="cp-proof-upload">Joindre la preuve (PDF, JPG, PNG)<input type="file" name="completion_proof" accept="application/pdf,image/jpeg,image/png" required></label>
+                                    <button type="submit" class="cp-btn cp-btn--outline cp-btn--sm">Envoyer à l’admin</button>
                                 </form>
                             <?php else: ?>
                                 <span class="cp-type-tag">Inscrit</span>
@@ -117,7 +180,7 @@
                         </li>
                     <?php endforeach; ?>
                 </ul>
-                <p class="cp-game-hint">Validez une formation ici après l’avoir terminée pour recevoir vos points. Une formation ne rapporte des points qu’une seule fois.</p>
+                <p class="cp-game-hint">Envoie une preuve de fin de formation. L’admin la vérifie avant d’attribuer les 100 points et un badge. Chaque formation ne rapporte des points qu’une seule fois.</p>
             <?php endif; ?>
         </section>
 

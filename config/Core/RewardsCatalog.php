@@ -14,11 +14,30 @@ final class RewardsCatalog
         ['number' => 5, 'name' => 'Légende CareerPulse', 'min' => 1000],
     ];
 
+    public const RARITIES = [
+        'bronze' => ['label' => 'Bronze', 'class' => 'bronze'],
+        'silver' => ['label' => 'Argent', 'class' => 'silver'],
+        'gold' => ['label' => 'Or', 'class' => 'gold'],
+        'legendary' => ['label' => 'Légendaire', 'class' => 'legendary'],
+    ];
+
     public const BADGES = [
-        ['key' => 'first_course', 'name' => 'Premier pas', 'description' => 'Terminer une formation', 'icon' => 'badge-premier-pas.svg', 'required' => 1],
-        ['key' => 'three_courses', 'name' => 'Bibliothèque vivante', 'description' => 'Terminer 3 formations', 'icon' => 'badge-bibliotheque.svg', 'required' => 3],
-        ['key' => 'five_courses', 'name' => 'Éclair du savoir', 'description' => 'Terminer 5 formations', 'icon' => 'badge-eclair.svg', 'required' => 5],
-        ['key' => 'ten_courses', 'name' => 'Couronne CareerPulse', 'description' => 'Terminer 10 formations', 'icon' => 'badge-couronne.svg', 'required' => 10],
+        ['key' => 'first_course', 'name' => 'Premier pas', 'description' => 'Terminer une formation', 'icon' => 'badge-premier-pas.svg', 'required' => 1, 'rarity' => 'bronze'],
+        ['key' => 'three_courses', 'name' => 'Bibliothèque vivante', 'description' => 'Terminer 3 formations', 'icon' => 'badge-bibliotheque.svg', 'required' => 3, 'rarity' => 'silver'],
+        ['key' => 'five_courses', 'name' => 'Éclair du savoir', 'description' => 'Terminer 5 formations', 'icon' => 'badge-eclair.svg', 'required' => 5, 'rarity' => 'gold'],
+        ['key' => 'ten_courses', 'name' => 'Couronne CareerPulse', 'description' => 'Terminer 10 formations', 'icon' => 'badge-couronne.svg', 'required' => 10, 'rarity' => 'legendary'],
+    ];
+
+    /** Cosmétiques achetables avec les points gagnés dans les formations. */
+    public const SHOP_ITEMS = [
+        ['key' => 'avatar-fox', 'type' => 'avatar', 'name' => 'Renard étoilé', 'description' => 'Un compagnon curieux pour ton profil.', 'points' => 120, 'rarity' => 'bronze', 'asset' => 'app/Views/assets/front/img/shop/avatar-fox.svg'],
+        ['key' => 'avatar-owl', 'type' => 'avatar', 'name' => 'Hibou savant', 'description' => 'Pour les explorateurs du savoir.', 'points' => 220, 'rarity' => 'silver', 'asset' => 'app/Views/assets/front/img/shop/avatar-owl.svg'],
+        ['key' => 'avatar-robot', 'type' => 'avatar', 'name' => 'Robot Nova', 'description' => 'Un avatar aux couleurs de CareerPulse.', 'points' => 320, 'rarity' => 'gold', 'asset' => 'app/Views/assets/front/img/shop/avatar-robot.svg'],
+        ['key' => 'avatar-astronaut', 'type' => 'avatar', 'name' => 'Astronaute', 'description' => 'Pour viser les étoiles.', 'points' => 450, 'rarity' => 'legendary', 'asset' => 'app/Views/assets/front/img/shop/avatar-astronaut.svg'],
+        ['key' => 'frame-leaf', 'type' => 'frame', 'name' => 'Cadre Émeraude', 'description' => 'Un halo végétal autour de ton avatar.', 'points' => 150, 'rarity' => 'bronze', 'asset' => null],
+        ['key' => 'frame-silver', 'type' => 'frame', 'name' => 'Cadre Argent', 'description' => 'Une bordure brillante et élégante.', 'points' => 280, 'rarity' => 'silver', 'asset' => null],
+        ['key' => 'frame-gold', 'type' => 'frame', 'name' => 'Cadre Royal', 'description' => 'Un cadre doré pour tes réussites.', 'points' => 420, 'rarity' => 'gold', 'asset' => null],
+        ['key' => 'frame-cosmic', 'type' => 'frame', 'name' => 'Cadre Cosmique', 'description' => 'Un effet lumineux réservé aux légendes.', 'points' => 600, 'rarity' => 'legendary', 'asset' => null],
     ];
 
     public const DISCOUNTS = [

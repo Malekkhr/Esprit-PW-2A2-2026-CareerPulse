@@ -66,7 +66,21 @@ final class ProfileController extends DatabaseController
             'errors' => $errors,
             'enrolledCourses' => $this->fetchEnrolledCourses($userId),
             'favoriteOffers' => $this->fetchFavoriteOffers($userId),
+            'rewardLoadout' => $this->fetchRewardLoadout($userId),
+            'activeAvatarAsset' => $this->activeRewardAvatar($userId),
         ]);
+    }
+
+    private function activeRewardAvatar(int $userId): string
+    {
+        $loadout = $this->fetchRewardLoadout($userId);
+        foreach (\CareerPulse\RewardsCatalog::SHOP_ITEMS as $item) {
+            if ($item['type'] === 'avatar' && $item['key'] === $loadout['avatar_key']) {
+                return (string) $item['asset'];
+            }
+        }
+
+        return 'app/Views/assets/front/img/shop/avatar-default.svg';
     }
 
     /** @return string[] */

@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Avatar Hibou savant">
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#e9e9ff"/><stop offset="1" stop-color="#c5c7f1"/></linearGradient></defs>
+  <circle cx="60" cy="60" r="58" fill="url(#bg)"/><path d="m25 45 1-25 22 18m47 7-1-25-22 18" fill="#6959a7"/><ellipse cx="60" cy="61" rx="39" ry="42" fill="#7869b5"/><ellipse cx="45" cy="58" rx="16" ry="18" fill="#fff"/><ellipse cx="75" cy="58" rx="16" ry="18" fill="#fff"/><circle cx="47" cy="60" r="6" fill="#28344c"/><circle cx="73" cy="60" r="6" fill="#28344c"/><path d="m54 76 6-7 6 7-6 7z" fill="#efb43a"/><path d="M31 95c16 9 42 9 58 0" fill="none" stroke="#574a8d" stroke-width="5" stroke-linecap="round"/><path d="M43 38 60 48l17-10" fill="none" stroke="#b6aaf2" stroke-width="4"/><path d="m89 22 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"/>
+</svg>

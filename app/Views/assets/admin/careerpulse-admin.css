@@ -173,3 +173,73 @@ body { font-family: Arial, Helvetica, sans-serif; }
 .cp-error { display: block; margin-top: 5px; color: #b42318; font-size: 12px; font-weight: 700; }
 .cp-error:empty { display: none; }
 input.is-invalid, select.is-invalid, textarea.is-invalid { border-color: #b42318 !important; box-shadow: 0 0 0 3px rgba(180, 35, 24, .12); }
+
+/* Module admin de gamification : preuves, attribution et niveaux de rareté */
+.adm-game-table { min-width: 1120px; }
+.adm-game-review { display: grid; grid-template-columns: minmax(190px,1fr) minmax(130px,.8fr) auto; align-items: center; gap: 7px; margin: 0 0 7px; }
+.adm-game-review--reject { grid-template-columns: minmax(190px,1fr) auto; }
+.adm-game-review .adm-input, .adm-game-review .adm-select { min-width: 0; padding: 7px 9px; font-size: 12px; }
+.adm-game-award { display: grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); align-items: end; gap: 12px; }
+.adm-game-award label { display: grid; gap: 6px; color: #667085; font-size: 12px; font-weight: 700; }
+.adm-game-points-form { display: grid; grid-template-columns: 72px minmax(110px,1fr) auto; align-items: center; gap: 6px; margin: 0; }
+.adm-game-points-form .adm-input { min-width: 0; padding: 7px 8px; font-size: 12px; }
+.adm-game-points { color: #8a650e; white-space: nowrap; }
+.adm-game-badges { display: flex; flex-wrap: wrap; gap: 5px; max-width: 280px; }
+.adm-rarity { display: inline-flex; padding: 4px 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.adm-rarity--bronze { border-color: #b87842; background: #fff3e7; color: #855027; }
+.adm-rarity--silver { border-color: #9ba6b4; background: #f2f5f8; color: #526173; }
+.adm-rarity--gold { border-color: #d8a42d; background: #fff8df; color: #84600a; }
+.adm-rarity--legendary { border-color: #8d6fd1; background: #f4edff; color: #6948a6; }
+
+/* Indicateurs, galerie et historique de gamification */
+.gm-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0 0 20px; }
+.gm-metric { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 18px; border: 1px solid #eaecf0; border-radius: 16px; background: linear-gradient(145deg,#fff,#f8faf8); box-shadow: 0 8px 24px rgba(16,24,40,.045); }
+.gm-metric-icon { display: grid; width: 48px; height: 48px; flex: 0 0 48px; place-items: center; border-radius: 14px; background: #e8f0ea; color: #1f3d2b; font-size: 22px; font-weight: 800; }
+.gm-metric-icon--gold { background: #fff2d0; color: #a86d05; }
+.gm-metric-icon--violet { background: #f1eaff; color: #673ab7; }
+.gm-metric-icon--blue { background: #e8f2ff; color: #1762a6; }
+.gm-metric small, .gm-metric strong { display: block; }
+.gm-metric small { color: #667085; font-size: 12px; font-weight: 700; }
+.gm-metric strong { margin-top: 4px; color: #101828; font-size: 25px; line-height: 1; }
+.gm-section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.gm-section-heading h2 { margin: 0; }
+.gm-section-heading .adm-sub { margin: 5px 0 0; }
+.gm-collection-count, .gm-count-pill { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: #edf3ee; color: #1f3d2b; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.gm-collection-count { padding: 7px 12px; }
+.gm-count-pill { min-width: 30px; height: 30px; }
+.gm-badge-gallery { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.gm-badge-art { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px; border: 1px solid #eaecf0; border-radius: 14px; background: linear-gradient(150deg,#fff,#fbfaf6); }
+.gm-badge-art img { flex: 0 0 70px; object-fit: contain; filter: drop-shadow(0 5px 6px rgba(16,24,40,.16)); }
+.gm-badge-art strong, .gm-badge-art small, .gm-badge-art span { display: block; }
+.gm-badge-art strong { color: #1d2939; font-size: 13px; }
+.gm-badge-art small { margin-top: 3px; color: #667085; font-size: 12px; }
+.gm-badge-art span { margin-top: 7px; color: #98a2b3; font-size: 10px; line-height: 1.4; }
+.gm-students-card, .gm-history-card, .gm-badge-card { margin-bottom: 20px; }
+.gm-students-heading { align-items: center; flex-wrap: wrap; }
+.gm-search { display: flex; align-items: center; gap: 8px; max-width: 100%; }
+.gm-search .adm-input { width: 240px; }
+.gm-table { min-width: 1040px; }
+.gm-student-badges { display: flex; align-items: center; gap: 4px; min-height: 34px; }
+.gm-student-badges img, .gm-history-badge img { object-fit: contain; filter: drop-shadow(0 2px 3px rgba(16,24,40,.16)); }
+.gm-history-badge { display: inline-flex; align-items: center; gap: 8px; }
+.gm-point-total { color: #9a6b11; white-space: nowrap; }
+.gm-level-pill { display: inline-block; max-width: 170px; padding: 6px 10px; border: 1px solid #e7ddc2; border-radius: 999px; background: #fff8e7; color: #79530b; font-size: 11px; font-weight: 800; white-space: normal; }
+.gm-actions { position: relative; }
+.gm-actions > summary { list-style: none; }
+.gm-actions > summary::-webkit-details-marker { display: none; }
+.gm-actions-panel { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; display: grid; grid-template-columns: repeat(2,minmax(230px,1fr)); gap: 12px; width: min(560px,80vw); padding: 14px; border: 1px solid #d0d5dd; border-radius: 16px; background: #fff; box-shadow: 0 18px 48px rgba(16,24,40,.2); }
+.gm-action-form { display: grid; align-content: start; gap: 8px; padding: 13px; border: 1px solid #eaecf0; border-radius: 12px; }
+.gm-action-form h3 { margin: 0 0 3px; color: #1d2939; font-size: 13px; }
+.gm-action-form label { color: #667085; font-size: 11px; font-weight: 700; }
+.gm-action-form .adm-input, .gm-action-form .adm-select { padding: 8px 10px; font-size: 12px; }
+.gm-action-form .adm-btn { margin-top: 4px; }
+.gm-list-note { margin: 12px 0 0; color: #98a2b3; font-size: 12px; }
+.gm-history-table { min-width: 680px; }
+.gm-delta-positive { color: #027a48; }
+.gm-delta-negative { color: #b42318; }
+.dark .gm-metric, .dark .gm-badge-art, .dark .gm-actions-panel, .dark .gm-action-form { border-color: #344054; background: #101828; }
+.dark .gm-metric strong, .dark .gm-badge-art strong, .dark .gm-action-form h3 { color: #fff; }
+.dark .gm-badge-art small, .dark .gm-search .adm-input { color: #d0d5dd; }
+.dark .gm-level-pill { border-color: #735a20; background: rgba(245,183,60,.12); color: #f6d27d; }
+@media (max-width: 1100px) { .gm-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } .gm-badge-gallery { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 640px) { .gm-metrics, .gm-badge-gallery { grid-template-columns: 1fr; } .gm-search { width: 100%; flex-wrap: wrap; } .gm-search .adm-input { width: 100%; } .gm-actions-panel { position: fixed; top: 50%; left: 50%; right: auto; width: min(94vw,440px); max-height: 80vh; overflow: auto; transform: translate(-50%,-50%); grid-template-columns: 1fr; } .gm-section-heading { align-items: flex-start; flex-direction: column; } }
