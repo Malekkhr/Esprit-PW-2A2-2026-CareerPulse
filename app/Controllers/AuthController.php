@@ -732,6 +732,7 @@ final class AuthController extends DatabaseController
         unset($badge);
 
         $purchasedShopItemKeys = $this->fetchPurchasedShopItemKeys($userId);
+        $activeShopPass = RewardShopPassService::findActive($this->db, $userId);
         $rewardLoadout = $this->fetchRewardLoadout($userId);
         $shopItems = RewardsCatalog::SHOP_ITEMS;
         foreach ($shopItems as &$item) {
@@ -739,7 +740,8 @@ final class AuthController extends DatabaseController
             $item['active'] = $item['type'] === 'avatar'
                 ? $rewardLoadout['avatar_key'] === $item['key']
                 : $rewardLoadout['frame_key'] === $item['key'];
-            $item['canAfford'] = $rewardPoints >= $item['points'];
+            $item['freeWithPass'] = $activeShopPass !== null;
+            $item['canAfford'] = $item['freeWithPass'] || $rewardPoints >= $item['points'];
         }
         unset($item);
         $activeAvatarAsset = 'app/Views/assets/front/img/shop/avatar-default.svg';
@@ -773,6 +775,8 @@ final class AuthController extends DatabaseController
             'rewardCoupons' => $this->fetchRewardCoupons($userId),
             'nextDiscount' => $nextDiscount,
             'completionSubmissionStatuses' => $this->fetchCompletionSubmissionStatuses($userId),
+            'shopPassReveal' => RewardShopPassService::findPendingReveal($this->db, $userId),
+            'activeShopPass' => $activeShopPass,
             'shopItems' => $shopItems,
             'purchasedShopItemKeys' => $purchasedShopItemKeys,
             'rewardLoadout' => $rewardLoadout,
@@ -785,6 +789,10 @@ final class AuthController extends DatabaseController
     {
         $action = (string) ($_POST['action'] ?? '');
         $itemKey = trim((string) ($_POST['item_key'] ?? ''));
+        if ($action === 'shop_pass_revealed') {
+            RewardShopPassService::markRevealed($this->db, $userId, (int) ($_POST['pass_id'] ?? 0));
+            return;
+        }
         $item = null;
         foreach (RewardsCatalog::SHOP_ITEMS as $candidate) {
             if ($candidate['key'] === $itemKey) {
@@ -812,6 +820,8 @@ final class AuthController extends DatabaseController
             }
 
             if ($action === 'shop_buy') {
+                $freeShopPass = RewardShopPassService::findActive($this->db, $userId) !== null;
+                $purchasePrice = $freeShopPass ? 0 : (int) $item['points'];
                 $owned = $this->db->prepare('SELECT 1 FROM reward_shop_purchases WHERE user_id = :user_id AND item_key = :item_key LIMIT 1');
                 $owned->execute(['user_id' => $userId, 'item_key' => $itemKey]);
                 if ($owned->fetchColumn()) {
@@ -819,7 +829,7 @@ final class AuthController extends DatabaseController
                     flash('error', 'Tu possèdes déjà cet article.');
                     return;
                 }
-                if ($this->fetchRewardPoints($userId) < $item['points']) {
+                if ($this->fetchRewardPoints($userId) < $purchasePrice) {
                     $this->db->rollBack();
                     flash('error', 'Tu n’as pas encore assez de points pour cet article.');
                     return;
@@ -827,9 +837,9 @@ final class AuthController extends DatabaseController
                 $purchase = $this->db->prepare(
                     'INSERT INTO reward_shop_purchases (user_id, item_key, points_spent) VALUES (:user_id, :item_key, :points)'
                 );
-                $purchase->execute(['user_id' => $userId, 'item_key' => $itemKey, 'points' => $item['points']]);
+                $purchase->execute(['user_id' => $userId, 'item_key' => $itemKey, 'points' => $purchasePrice]);
                 $this->db->commit();
-                flash('success', 'Article acheté ! Tu peux maintenant l’équiper.');
+                flash('success', $freeShopPass ? 'Article débloqué gratuitement grâce au Pass boutique !' : 'Article acheté ! Tu peux maintenant l’équiper.');
                 return;
             }
 

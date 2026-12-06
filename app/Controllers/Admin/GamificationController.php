@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace CareerPulse\Controllers\Admin;
 
 use CareerPulse\Controllers\CatalogQueries;
+use CareerPulse\Controllers\RewardShopPassService;
 use CareerPulse\RewardsCatalog;
 
 final class GamificationController extends AdminController
@@ -198,10 +199,16 @@ final class GamificationController extends AdminController
                     'INSERT IGNORE INTO course_completions (user_id, course_id, points_awarded) VALUES (:user_id, :course_id, 100)'
                 );
                 $completion->execute(['user_id' => $userId, 'course_id' => $courseId]);
+                $firstCompletion = $completion->rowCount() === 1;
                 $this->grantBadge($userId, $badgeKey, 'Badge attribué après validation de la preuve de formation.');
                 $this->grantEligibleCoupons($userId, $this->fetchRewardLifetimePoints($userId));
+                $wonShopPass = $firstCompletion
+                    && RewardShopPassService::grantRandomOnCompletion($this->db, $userId, $submissionId);
                 $status = 'approved';
                 $message = 'Preuve validée : 100 points et badge attribués.';
+                if ($wonShopPass) {
+                    $message .= ' Jackpot : un Pass boutique légendaire de 7 jours a été débloqué !';
+                }
             } else {
                 $status = 'rejected';
                 $message = 'Preuve refusée. L’étudiant peut la renvoyer avec une note de correction.';

@@ -269,3 +269,17 @@ CREATE TABLE IF NOT EXISTS user_reward_loadouts (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_reward_loadout_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Pass boutique légendaire : chaque fin validée ne peut en attribuer qu'un seul.
+CREATE TABLE IF NOT EXISTS reward_shop_passes (
+    id                  INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id             INT UNSIGNED NOT NULL,
+    source_submission_id INT UNSIGNED NOT NULL,
+    granted_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at          DATETIME NOT NULL,
+    celebrated_at       DATETIME NULL DEFAULT NULL,
+    UNIQUE KEY uq_reward_shop_pass_submission (source_submission_id),
+    KEY idx_reward_shop_pass_user_expiry (user_id, expires_at),
+    KEY idx_reward_shop_pass_reveal (user_id, celebrated_at, id),
+    CONSTRAINT fk_reward_shop_pass_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_reward_shop_pass_submission FOREIGN KEY (source_submission_id) REFERENCES course_completion_submissions(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
