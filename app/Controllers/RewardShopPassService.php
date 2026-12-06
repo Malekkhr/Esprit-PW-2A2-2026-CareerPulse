@@ -47,6 +47,8 @@ final class RewardShopPassService
             'submission_id' => $submissionId,
             'extends_until' => $extendsUntil ?: null,
         ]);
+        $badge = $db->prepare('INSERT IGNORE INTO user_badges (user_id, badge_key) VALUES (:user_id, :badge_key)');
+        $badge->execute(['user_id' => $userId, 'badge_key' => 'secret_shop_pass']);
         return true;
     }
 
