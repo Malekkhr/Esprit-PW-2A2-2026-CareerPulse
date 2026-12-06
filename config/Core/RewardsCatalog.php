@@ -26,6 +26,7 @@ final class RewardsCatalog
         ['key' => 'three_courses', 'name' => 'Bibliothèque vivante', 'description' => 'Terminer 3 formations', 'icon' => 'badge-bibliotheque.svg', 'required' => 3, 'rarity' => 'silver'],
         ['key' => 'five_courses', 'name' => 'Éclair du savoir', 'description' => 'Terminer 5 formations', 'icon' => 'badge-eclair.svg', 'required' => 5, 'rarity' => 'gold'],
         ['key' => 'ten_courses', 'name' => 'Couronne CareerPulse', 'description' => 'Terminer 10 formations', 'icon' => 'badge-couronne.svg', 'required' => 10, 'rarity' => 'legendary'],
+        ['key' => 'secret_shop_pass', 'name' => 'Le Secret doré', 'description' => 'Une lueur dorée se cache dans le parcours. Si elle te choisit, les prix de la boutique disparaissent pendant sept jours.', 'icon' => '../shop/free-shop-token.png', 'rarity' => 'legendary', 'secret' => true],
     ];
 
     /** Cosmétiques achetables avec les points gagnés dans les formations. */
