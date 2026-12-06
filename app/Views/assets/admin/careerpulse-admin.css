@@ -190,6 +190,7 @@ input.is-invalid, select.is-invalid, textarea.is-invalid { border-color: #b42318
 .adm-rarity--silver { border-color: #9ba6b4; background: #f2f5f8; color: #526173; }
 .adm-rarity--gold { border-color: #d8a42d; background: #fff8df; color: #84600a; }
 .adm-rarity--legendary { border-color: #8d6fd1; background: #f4edff; color: #6948a6; }
+.adm-rarity--mythic { border-color: #8a45bf; background: linear-gradient(110deg,#f3e5ff,#fff0cd 58%,#ffe2ed); color: #67308d; box-shadow: 0 0 12px rgba(154,82,205,.2); }
 
 /* Indicateurs, galerie et historique de gamification */
 .gm-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0 0 20px; }
