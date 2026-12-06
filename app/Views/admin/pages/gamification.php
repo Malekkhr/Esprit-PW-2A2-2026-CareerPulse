@@ -52,14 +52,20 @@
 
 <section class="adm-card gm-badge-card">
     <div class="gm-section-heading">
-        <div><h2>Collection de badges</h2><p class="adm-sub">Sélectionnez l’un de ces badges lorsque vous récompensez un étudiant.</p></div>
+        <div><h2>Collection de badges</h2><p class="adm-sub">Badges attribués à la validation des preuves. Le token mythique est obtenu par tirage rare.</p></div>
         <span class="gm-collection-count"><?= count($badges) ?> badges disponibles</span>
     </div>
     <div class="gm-badge-gallery">
         <?php foreach ($badges as $badge): ?>
             <article class="gm-badge-art">
                 <img src="app/Views/assets/front/img/badges/<?= e($badge['icon']) ?>" alt="Badge <?= e($badge['name']) ?>" width="76" height="76" loading="lazy">
-                <div><strong><?= e($badge['name']) ?></strong><small><?= e($badge['description']) ?></small><em class="adm-rarity adm-rarity--<?= e($badge['rarity']) ?>"><?= e($rarities[$badge['rarity']]['label']) ?></em><span>Attribué par l’admin après vérification · repère : <?= (int) $badge['required'] ?> formation(s)</span></div>
+                <div><strong><?= e($badge['name']) ?></strong><small><?= e($badge['description']) ?></small><em class="adm-rarity adm-rarity--<?= e($badge['rarity']) ?>"><?= e($rarities[$badge['rarity']]['label']) ?></em>
+                    <?php if (!empty($badge['secret'])): ?>
+                        <span>Token secret mythique · 1 chance sur 137 500 à la validation d’une preuve</span>
+                    <?php else: ?>
+                        <span>Attribué par l’admin après vérification · repère : <?= (int) ($badge['required'] ?? 0) ?> formation(s)</span>
+                    <?php endif; ?>
+                </div>
             </article>
         <?php endforeach; ?>
     </div>

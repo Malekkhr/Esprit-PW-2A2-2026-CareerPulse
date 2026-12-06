@@ -45,7 +45,13 @@
                                 <div class="cp-game-badge<?= $badge['unlocked'] ? ' is-unlocked' : '' ?>" title="<?= e($badge['description']) ?>">
                                     <span class="cp-game-badge-icon"><img src="app/Views/assets/front/img/badges/<?= e($badge['icon']) ?>" alt="" aria-hidden="true"></span>
                                     <span><strong><?= e($badge['name']) ?></strong><small><?= e($badge['description']) ?></small><em class="cp-rarity cp-rarity--<?= e($badge['rarity']) ?>"><?= e(\CareerPulse\RewardsCatalog::RARITIES[$badge['rarity']]['label']) ?></em></span>
-                                    <small class="cp-game-badge-state"><?= $badge['unlocked'] ? 'Badge attribué' : 'Attribué par l’admin après vérification' ?></small>
+                                    <?php if ($badge['unlocked']): ?>
+                                        <small class="cp-game-badge-state"><?= !empty($badge['secret']) ? 'Débloqué · boutique gratuite pendant 7 jours' : 'Badge attribué' ?></small>
+                                    <?php elseif (!empty($badge['secret'])): ?>
+                                        <small class="cp-game-badge-state">Badge secret mythique · 1 chance sur 137 500 après validation</small>
+                                    <?php else: ?>
+                                        <small class="cp-game-badge-state">Attribué par l’admin après vérification</small>
+                                    <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
                         </div>
