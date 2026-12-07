@@ -7,4 +7,4 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css">
 <!-- CSS3 pur (Flexbox + Grid + mobile-first), sans framework de mise en page -->
-<link rel="stylesheet" href="app/Views/assets/front/css/careerpulse.css?v=20261207-candidatures">
+<link rel="stylesheet" href="app/Views/assets/front/css/careerpulse.css?v=20261207-profile-badges-candidatures">

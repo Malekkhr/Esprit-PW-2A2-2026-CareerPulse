@@ -61,13 +61,26 @@ trait CatalogQueries
         return $row ? CourseModel::fromArray($row) : null;
     }
 
-    /** @return int[] identifiants des formations auxquelles l'utilisateur est inscrit */
+    /** @return int[] identifiants des formations où l'inscription de l'utilisateur est ACCEPTÉE par l'admin */
     private function fetchEnrolledIds(int $userId): array
     {
-        $stmt = $this->db->prepare('SELECT course_id FROM course_enrollments WHERE user_id = :user_id');
+        $stmt = $this->db->prepare("SELECT course_id FROM course_enrollments WHERE user_id = :user_id AND status = 'accepted'");
         $stmt->execute(['user_id' => $userId]);
 
         return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    /** @return array<int, string> état de chaque demande d'inscription : id formation => pending|accepted|refused */
+    private function fetchEnrollmentStatuses(int $userId): array
+    {
+        $stmt = $this->db->prepare('SELECT course_id, status FROM course_enrollments WHERE user_id = :user_id');
+        $stmt->execute(['user_id' => $userId]);
+        $statuses = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $statuses[(int) $row['course_id']] = (string) $row['status'];
+        }
+
+        return $statuses;
     }
 
     /** @return CourseModel[] */
@@ -77,7 +90,7 @@ trait CatalogQueries
                 FROM course_enrollments ce
                 INNER JOIN courses co ON co.id = ce.course_id
                 LEFT JOIN categories ca ON ca.id = co.category_id
-                WHERE ce.user_id = :user_id
+                WHERE ce.user_id = :user_id AND ce.status = \'accepted\'
                 ORDER BY ce.enrolled_at DESC';
         $stmt = $this->db->prepare($sql);
         $stmt->execute(['user_id' => $userId]);
