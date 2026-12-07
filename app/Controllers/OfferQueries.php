@@ -9,6 +9,14 @@ use CareerPulse\Models\OfferTypeModel;
 /** Requêtes PDO préparées et jointures partagées par les vues front et back. */
 trait OfferQueries
 {
+    /** Gouvernorats tunisiens proposés dans les filtres, même sans offre publiée. */
+    private const TUNISIA_GOVERNORATES = [
+        'Ariana', 'Béja', 'Ben Arous', 'Bizerte', 'Gabès', 'Gafsa', 'Jendouba', 'Kairouan',
+        'Kasserine', 'Kébili', 'Le Kef', 'Mahdia', 'Manouba', 'Médenine', 'Monastir',
+        'Nabeul', 'Sfax', 'Sidi Bouzid', 'Siliana', 'Sousse', 'Tataouine', 'Tozeur',
+        'Tunis', 'Zaghouan',
+    ];
+
     /** Ferme en base les offres publiées dont la date limite est passée. */
     private function closeExpiredOffers(): void
     {
@@ -172,10 +180,14 @@ trait OfferQueries
             . ($publicOnly ? " AND o.status = 'Publiée' AND ot.status = 'active' AND (o.deadline IS NULL OR o.deadline >= CURDATE())" : '')
             . ' ORDER BY o.region ASC';
 
-        $regions = [];
+        $regions = self::TUNISIA_GOVERNORATES;
         foreach ($this->db->query($sql)->fetchAll(\PDO::FETCH_COLUMN) as $region) {
-            $regions[] = (string) $region;
+            $region = trim((string) $region);
+            if ($region !== '' && !in_array($region, $regions, true)) {
+                $regions[] = $region;
+            }
         }
+        sort($regions, SORT_NATURAL | SORT_FLAG_CASE);
         return $regions;
     }
 
