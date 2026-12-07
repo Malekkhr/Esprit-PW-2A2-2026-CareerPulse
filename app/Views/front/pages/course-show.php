@@ -12,7 +12,7 @@ $isLoggedIn = !empty($_SESSION['user_id']);
         <div class="cp-course-detail-grid">
             <article class="cp-course-detail-main">
                 <div class="cp-course-detail-hero">
-                    <img src="app/Views/assets/front/img/<?= e($course->getImage()) ?>" alt="Illustration de la formation <?= e($course->getTitle()) ?>">
+                    <img src="<?= e($course->getImageUrl()) ?>" alt="Illustration de la formation <?= e($course->getTitle()) ?>">
                     <span class="cp-course-label"><?= e($course->getCategory()) ?></span>
                 </div>
 
@@ -101,7 +101,7 @@ $isLoggedIn = !empty($_SESSION['user_id']);
                     <?php foreach ($related as $other): ?>
                         <article class="cp-course-card">
                             <div class="cp-course-media">
-                                <img src="app/Views/assets/front/img/<?= e($other->getImage()) ?>" alt="Illustration de la formation <?= e($other->getTitle()) ?>">
+                                <img src="<?= e($other->getImageUrl()) ?>" alt="Illustration de la formation <?= e($other->getTitle()) ?>">
                                 <span class="cp-course-label"><?= e($other->getCategory()) ?></span>
                             </div>
                             <div class="cp-course-body">

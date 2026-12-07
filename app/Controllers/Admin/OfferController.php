@@ -20,9 +20,7 @@ final class OfferController extends AdminController
             $id = (int) ($_POST['offer_id'] ?? 0);
 
             if ($action === 'delete') {
-                if ($id > 0 && $this->offerHasApplications($id)) {
-                    flash('error', 'Cette offre a reçu des candidatures : elle ne peut pas être supprimée. Passez-la au statut « Clôturée ».');
-                } elseif ($id > 0) {
+                if ($id > 0) {
                     $offerBeforeDelete = $this->findOffer($id);
                     $stmt = $this->db->prepare('DELETE FROM offers WHERE id = :id');
                     $stmt->execute(['id' => $id]);
@@ -192,7 +190,7 @@ final class OfferController extends AdminController
         if (in_array($workMode, self::WORK_MODES, true)) { $filters['work_mode'] = $workMode; }
         if (in_array($status, self::STATUSES, true)) { $filters['status'] = $status; }
         foreach (['deadline_from' => $from, 'deadline_to' => $to] as $key => $date) {
-            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) && checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4))) {
+            if ($this->isValidDate($date)) {
                 $filters[$key] = $date;
             }
         }
@@ -230,14 +228,6 @@ final class OfferController extends AdminController
         $file = dirname(__DIR__, 3) . '/' . $path;
         if (is_file($file)) { unlink($file); }
     }
-    private function offerHasApplications(int $offerId): bool
-    {
-        $stmt = $this->db->prepare('SELECT 1 FROM applications WHERE offer_id = :offer_id LIMIT 1');
-        $stmt->execute(['offer_id' => $offerId]);
-
-        return $stmt->fetchColumn() !== false;
-    }
-
     private function offerAlreadyExists(string $title, string $company, int $exceptId): bool
     {
         $stmt = $this->db->prepare('SELECT id FROM offers WHERE title = :title AND company = :company AND id <> :except_id LIMIT 1');

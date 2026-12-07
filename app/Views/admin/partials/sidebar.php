@@ -16,9 +16,9 @@
                 ['admin/courses', 'Gestion des formations', 'FM'],
                 ['admin/categories', 'Gestion des catégories', 'CT'],
                 ['admin/rewards', 'Récompenses & coupons', 'RC'],
+                ['admin/gamification', 'Gamification', 'GM'],
                 ['admin/offers', 'Gestion des offres', 'OF'],
                 ['admin/offer-types', 'Types d’offres', 'TO'],
-                ['admin/applications', 'Candidatures & suivi', 'CD'],
                 ['admin/users', 'Gestion des utilisateurs', 'US'],
             ];
             foreach ($adminLinks as [$page, $label, $code]):

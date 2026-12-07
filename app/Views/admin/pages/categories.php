@@ -11,7 +11,7 @@ $f = [
     <p class="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">Organisez les familles de formations disponibles sur la plateforme.</p>
 </div>
 
-<div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+<div class="grid grid-cols-1 gap-6 cp-admin-offers-grid">
     <section class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
         <h2 class="text-theme-xl font-bold text-gray-800 dark:text-white/90"><?= $editingCategory ? 'Modifier la catégorie' : 'Nouvelle catégorie' ?></h2>
         <form method="post" action="<?= e(route('admin/categories')) ?>" class="mt-4 space-y-4" id="category-form" data-cp-validate novalidate>
@@ -40,7 +40,7 @@ $f = [
         </form>
     </section>
 
-    <section class="rounded-2xl border border-gray-200 bg-white p-5 xl:col-span-2 dark:border-gray-800 dark:bg-white/[0.03]">
+    <section class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
         <h2 class="mb-4 text-theme-xl font-bold text-gray-800 dark:text-white/90">Catégories enregistrées (<?= count($categories) ?>)</h2>
         <div class="overflow-x-auto">
             <table class="w-full min-w-[600px] text-left text-theme-sm">
