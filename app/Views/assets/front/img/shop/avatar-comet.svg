@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Avatar Comète bleue">
+  <defs>
+    <linearGradient id="sky" x1="18" y1="20" x2="236" y2="238" gradientUnits="userSpaceOnUse"><stop stop-color="#132b52"/><stop offset="1" stop-color="#543b96"/></linearGradient>
+    <linearGradient id="tail" x1="38" y1="193" x2="179" y2="103" gradientUnits="userSpaceOnUse"><stop stop-color="#55d7ee" stop-opacity="0"/><stop offset="1" stop-color="#b8f6ff"/></linearGradient>
+    <linearGradient id="star" x1="145" y1="61" x2="207" y2="139" gradientUnits="userSpaceOnUse"><stop stop-color="#fff9ca"/><stop offset="1" stop-color="#70e6ff"/></linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="120" fill="url(#sky)"/>
+  <circle cx="54" cy="65" r="4" fill="#fff" opacity=".85"/><circle cx="91" cy="39" r="3" fill="#c9edff"/><circle cx="204" cy="174" r="4" fill="#fff" opacity=".8"/><circle cx="59" cy="180" r="3" fill="#fff"/>
+  <path d="M50 201c43-45 77-88 120-120l-12 32 30-10c-44 41-89 73-138 98Z" fill="url(#tail)" opacity=".88"/>
+  <path d="m175 55 13 27 28 9-25 15-3 30-19-22-29 6 16-25-12-27 28 11 23-16Z" fill="url(#star)" stroke="#fff8cd" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="111" cy="145" r="13" fill="#9df2ff" opacity=".75"/><circle cx="79" cy="174" r="7" fill="#fff" opacity=".72"/>
+  <circle cx="128" cy="128" r="120" fill="none" stroke="#98e9ff" stroke-opacity=".55" stroke-width="6"/>
+</svg>

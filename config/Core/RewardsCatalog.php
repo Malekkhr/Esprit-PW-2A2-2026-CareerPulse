@@ -36,10 +36,14 @@ final class RewardsCatalog
         ['key' => 'avatar-owl', 'type' => 'avatar', 'name' => 'Hibou savant', 'description' => 'Pour les explorateurs du savoir.', 'points' => 220, 'rarity' => 'silver', 'asset' => 'app/Views/assets/front/img/shop/avatar-owl.svg'],
         ['key' => 'avatar-robot', 'type' => 'avatar', 'name' => 'Robot Nova', 'description' => 'Un avatar aux couleurs de CareerPulse.', 'points' => 320, 'rarity' => 'gold', 'asset' => 'app/Views/assets/front/img/shop/avatar-robot.svg'],
         ['key' => 'avatar-astronaut', 'type' => 'avatar', 'name' => 'Astronaute', 'description' => 'Pour viser les étoiles.', 'points' => 450, 'rarity' => 'legendary', 'asset' => 'app/Views/assets/front/img/shop/avatar-astronaut.svg'],
+        ['key' => 'avatar-comet', 'type' => 'avatar', 'name' => 'Comète bleue', 'description' => 'Un compagnon venu tracer sa route parmi les étoiles.', 'points' => 520, 'rarity' => 'legendary', 'asset' => 'app/Views/assets/front/img/shop/avatar-comet.svg'],
+        ['key' => 'avatar-phoenix', 'type' => 'avatar', 'name' => 'Phénix solaire', 'description' => 'Une silhouette mythique, réservée aux parcours les plus brillants.', 'points' => 720, 'rarity' => 'mythic', 'asset' => 'app/Views/assets/front/img/shop/avatar-phoenix.svg'],
         ['key' => 'frame-leaf', 'type' => 'frame', 'name' => 'Cadre Émeraude', 'description' => 'Un halo végétal autour de ton avatar.', 'points' => 150, 'rarity' => 'bronze', 'asset' => null],
         ['key' => 'frame-silver', 'type' => 'frame', 'name' => 'Cadre Argent', 'description' => 'Une bordure brillante et élégante.', 'points' => 280, 'rarity' => 'silver', 'asset' => null],
         ['key' => 'frame-gold', 'type' => 'frame', 'name' => 'Cadre Royal', 'description' => 'Un cadre doré pour tes réussites.', 'points' => 420, 'rarity' => 'gold', 'asset' => null],
+        ['key' => 'frame-aurora', 'type' => 'frame', 'name' => 'Cadre Aurore', 'description' => 'Un halo irisé aux reflets du lever du jour.', 'points' => 380, 'rarity' => 'gold', 'asset' => null],
         ['key' => 'frame-cosmic', 'type' => 'frame', 'name' => 'Cadre Cosmique', 'description' => 'Un effet lumineux réservé aux légendes.', 'points' => 600, 'rarity' => 'legendary', 'asset' => null],
+        ['key' => 'frame-amethyst', 'type' => 'frame', 'name' => 'Cadre Améthyste', 'description' => 'Une lueur violette pour un profil hors du commun.', 'points' => 780, 'rarity' => 'mythic', 'asset' => null],
     ];
 
     public const DISCOUNTS = [

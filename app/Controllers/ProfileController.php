@@ -68,6 +68,7 @@ final class ProfileController extends DatabaseController
             'favoriteOffers' => $this->fetchFavoriteOffers($userId),
             'rewardLoadout' => $this->fetchRewardLoadout($userId),
             'activeAvatarAsset' => $this->activeRewardAvatar($userId),
+            'pendingShopPass' => RewardShopPassService::findPendingActivation($this->db, $userId),
         ]);
     }
 

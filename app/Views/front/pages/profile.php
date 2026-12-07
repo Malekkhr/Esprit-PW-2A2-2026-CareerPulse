@@ -34,6 +34,16 @@
                 <div class="cp-game-avatar cp-frame--<?= e($rewardLoadout['frame_key']) ?>"><img src="<?= e($activeAvatarAsset) ?>" alt="Avatar de <?= e($user->getUsername()) ?>"></div>
                 <div><strong><?= e($user->getUsername()) ?></strong><small>Apparence du profil</small><a href="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">Personnaliser dans la boutique →</a></div>
             </div>
+            <?php if ($pendingShopPass !== null): ?>
+                <div class="cp-profile-token">
+                    <img src="app/Views/assets/front/img/shop/free-shop-token.png" alt="Jeton mythique">
+                    <span><strong>Jeton de boutique débloqué</strong><small>Active-le pour rendre les articles gratuits pendant 7 jours.</small></span>
+                    <form method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">
+                        <?= csrf_input() ?><input type="hidden" name="action" value="shop_pass_activate"><input type="hidden" name="pass_id" value="<?= (int) $pendingShopPass['id'] ?>">
+                        <button class="cp-btn cp-btn--primary cp-btn--sm" type="submit">Activer</button>
+                    </form>
+                </div>
+            <?php endif; ?>
             <div class="cp-side-head">
                 <h2>Mes formations inscrites</h2>
                 <span class="cp-status-label"><?= count($enrolledCourses) ?></span>
