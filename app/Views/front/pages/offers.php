@@ -24,6 +24,28 @@
                 <?php else: ?>
                     <a class="cp-btn cp-btn--outline" href="<?= e(route('login')) ?>">Connectez-vous pour enregistrer cette offre</a>
                 <?php endif; ?>
+                <?php
+                $appliedHere = $applicationsByOffer[$selectedOffer->getId()] ?? null;
+                if (!empty($isStudent)):
+                    if ($appliedHere !== null): ?>
+                        <div class="cp-apply-box cp-apply-box--done">
+                            <p><strong>Vous avez déjà postulé à cette offre.</strong> Statut : <span class="cp-status-chip cp-status-chip--<?= e(\CareerPulse\ApplicationStatus::tone($appliedHere['status'])) ?>"><?= e($appliedHere['status']) ?></span></p>
+                            <a class="cp-btn cp-btn--outline cp-btn--sm" href="<?= e(route('applications/show', ['id' => $appliedHere['id']])) ?>">Voir le suivi de ma candidature</a>
+                        </div>
+                    <?php else: ?>
+                        <section class="cp-apply-box" id="postuler" aria-labelledby="cp-apply-title">
+                            <h2 id="cp-apply-title">Postuler à cette offre</h2>
+                            <form method="post" action="<?= e(route('applications/apply')) ?>" enctype="multipart/form-data" class="cp-app-form" data-cp-validate>
+                                <?= csrf_input() ?>
+                                <input type="hidden" name="offer_id" value="<?= (int) $selectedOffer->getId() ?>">
+                                <div class="cp-field"><label for="cover-letter">Lettre de motivation <span aria-hidden="true">*</span></label><textarea class="cp-input" id="cover-letter" name="cover_letter" rows="7" maxlength="2000" data-v="required max pattern" data-max="2000" data-pattern="^[\s\S]{50,}$" data-pattern-message="La lettre doit contenir au moins 50 caractères." data-label="La lettre de motivation" placeholder="Présentez votre parcours et expliquez pourquoi cette offre vous intéresse (50 à 2000 caractères)."></textarea></div>
+                                <div class="cp-field"><label for="cv-file">CV au format PDF (facultatif, 2 Mo max)</label><input class="cp-input" id="cv-file" name="cv" type="file" accept="application/pdf,.pdf" data-cv-input></div>
+                                <label class="cp-check"><input type="checkbox" name="share_consent" value="1" required> <span>J’accepte que ma candidature (lettre, CV, nom et e-mail) soit transmise à l’employeur.</span></label>
+                                <button class="cp-btn cp-btn--primary" type="submit">Envoyer ma candidature</button>
+                            </form>
+                        </section>
+                    <?php endif;
+                endif; ?>
                 <hr>
                 <h2>Description</h2>
                 <p><?= nl2br(e($selectedOffer->getDescription())) ?></p>
@@ -63,7 +85,7 @@
                             <?php if ($offer->isFeatured()): ?><span class="cp-offer-featured-badge">★ À la une</span><?php endif; ?>
                             <?php if (!empty($matchProfileReady) && !empty($offerMatches[$offer->getId()]['score'])): ?><div class="cp-offer-match"><strong><?= (int) $offerMatches[$offer->getId()]['score'] ?>% de correspondance</strong><span><?= e(implode(' · ', $offerMatches[$offer->getId()]['reasons'])) ?></span></div><?php endif; ?>
                             <div class="cp-offer-brand"><?php if ($offer->getCompanyLogo() !== ''): ?><img src="<?= e($offer->getCompanyLogo()) ?>" alt="Logo <?= e($offer->getCompany()) ?>" class="cp-company-logo cp-company-logo--card"><?php else: ?><span class="cp-company-logo cp-company-logo--card cp-company-logo--fallback"><?= e(mb_strtoupper(mb_substr($offer->getCompany(), 0, 1))) ?></span><?php endif; ?><div><p class="cp-offer-company"><?= e($offer->getCompany()) ?></p><p class="cp-muted cp-offer-location"><?= e($offer->getLocation()) ?><?= $offer->getRegion() !== '' ? ' · ' . e($offer->getRegion()) : '' ?></p></div></div>
-                            <div class="cp-offer-tags"><span class="cp-offer-type"><?= e($offer->getTypeName()) ?></span><span class="cp-offer-mode"><?= e($offer->getWorkMode()) ?></span></div>
+                            <div class="cp-offer-tags"><span class="cp-offer-type"><?= e($offer->getTypeName()) ?></span><span class="cp-offer-mode"><?= e($offer->getWorkMode()) ?></span><?php if (isset($applicationsByOffer[$offer->getId()])): ?><span class="cp-status-chip cp-status-chip--<?= e(\CareerPulse\ApplicationStatus::tone($applicationsByOffer[$offer->getId()]['status'])) ?>">Candidature : <?= e($applicationsByOffer[$offer->getId()]['status']) ?></span><?php endif; ?></div>
                             <h2><?= e($offer->getTitle()) ?></h2>
                             <p><?= e(mb_substr($offer->getDescription(), 0, 180)) ?><?= mb_strlen($offer->getDescription()) > 180 ? '…' : '' ?></p>
                             <?php if (!empty($isStudent)): ?>

@@ -4,4 +4,4 @@
 <title><?= e($title) ?> · CareerPulse Admin</title>
 <link rel="icon" href="app/Views/assets/front/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="app/Views/assets/admin/style.css">
-<link rel="stylesheet" href="app/Views/assets/admin/careerpulse-admin.css">
+<link rel="stylesheet" href="app/Views/assets/admin/careerpulse-admin.css?v=20261207-candidatures">
