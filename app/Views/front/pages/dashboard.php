@@ -46,17 +46,11 @@
                                     <span class="cp-game-badge-icon"><img src="app/Views/assets/front/img/badges/<?= e($badge['icon']) ?>" alt="" aria-hidden="true"></span>
                                     <span><strong><?= e($badge['name']) ?></strong><small><?= e($badge['description']) ?></small><em class="cp-rarity cp-rarity--<?= e($badge['rarity']) ?>"><?= e(\CareerPulse\RewardsCatalog::RARITIES[$badge['rarity']]['label']) ?></em></span>
                                     <?php if ($badge['unlocked']): ?>
-                                        <small class="cp-game-badge-state"><?= !empty($badge['secret']) ? 'Jeton obtenu · active-le dans la boutique' : 'Badge attribué' ?></small>
+                                        <small class="cp-game-badge-state"><?php if (!empty($badge['secret'])): ?><?= $pendingShopPass !== null ? 'Jeton obtenu · active-le depuis Mon profil' : ($activeShopPass !== null ? 'Pass boutique activé' : 'Badge secret obtenu') ?><?php else: ?>Badge attribué<?php endif; ?></small>
                                     <?php elseif (!empty($badge['secret'])): ?>
                                         <small class="cp-game-badge-state">Un secret mythique se cache dans ton parcours.</small>
                                     <?php else: ?>
                                         <small class="cp-game-badge-state">Attribué par l’admin après vérification</small>
-                                    <?php endif; ?>
-                                    <?php if (!empty($badge['secret']) && !empty($badge['unlocked']) && $pendingShopPass !== null): ?>
-                                        <form class="cp-game-badge-action" method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">
-                                            <?= csrf_input() ?><input type="hidden" name="action" value="shop_pass_activate"><input type="hidden" name="pass_id" value="<?= (int) $pendingShopPass['id'] ?>">
-                                            <button class="cp-btn cp-btn--primary cp-btn--sm" type="submit">Activer</button>
-                                        </form>
                                     <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
@@ -80,7 +74,7 @@
                 </div>
                 <?php else: ?>
                     <div class="cp-shop-heading">
-                        <div><p class="cp-eyebrow">PERSONNALISE TON PROFIL</p><h3>La boutique CareerPulse</h3><p class="cp-muted">Échange tes points contre des avatars et des cadres. Un retrait de points peut annuler les achats payés les plus récents.</p></div>
+                        <div><p class="cp-eyebrow">PERSONNALISE TON PROFIL</p><h3>La boutique CareerPulse</h3><p class="cp-muted">Échange tes points contre des avatars et des cadres. Un retrait de points peut annuler les achats payés les plus récents.</p><small class="cp-build-stamp" data-build-id="SKIBIDI-TOKEN-FIX-04">Copie SKIBIDI · version SKIBIDI-TOKEN-FIX-04</small></div>
                         <div class="cp-shop-balance"><strong><?= (int) $rewardPoints ?></strong><span>points disponibles</span></div>
                     </div>
                     <?php if ($activeShopPass !== null): ?>
@@ -93,11 +87,8 @@
                     <?php if ($pendingShopPass !== null): ?>
                         <aside class="cp-shop-pass cp-shop-pass--pending">
                             <img src="app/Views/assets/front/img/shop/free-shop-token.png" alt="Jeton doré du Pass boutique">
-                            <div><span class="cp-shop-pass__eyebrow">JETON DÉBLOQUÉ</span><strong>La boutique gratuite t’attend</strong><p>Active le jeton quand tu le souhaites : les 7 jours commencent au clic.</p></div>
-                            <form class="cp-shop-pass__action" method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">
-                                <?= csrf_input() ?><input type="hidden" name="action" value="shop_pass_activate"><input type="hidden" name="pass_id" value="<?= (int) $pendingShopPass['id'] ?>">
-                                <button class="cp-btn cp-btn--primary cp-btn--sm" type="submit">Activer</button>
-                            </form>
+                            <div><span class="cp-shop-pass__eyebrow">JETON DÉBLOQUÉ</span><strong>Ta boutique gratuite t’attend</strong><p>Touche le jeton dans Mon profil pour activer le pass pendant 7 jours.</p></div>
+                            <a class="cp-btn cp-btn--outline cp-btn--sm" href="<?= e(route('profile')) ?>">Mon profil</a>
                         </aside>
                     <?php elseif ($activeShopPass === null): ?>
                         <aside class="cp-shop-pass cp-shop-pass--teaser">

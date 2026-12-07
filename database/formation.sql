@@ -1,5 +1,6 @@
 -- CareerPulse : Module Gestion des Formations, Catégories & Comptes Utilisateurs
 -- Importer via phpMyAdmin > Importer (même base de données `formation`)
+-- Réimportable : les tables sont créées sans suppression et les données de démo sont protégées contre les doublons.
 CREATE DATABASE IF NOT EXISTS formation CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE formation;
 
@@ -239,6 +240,23 @@ CREATE TABLE IF NOT EXISTS reward_admin_badge_awards (
     CONSTRAINT fk_badge_award_admin FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Une même attribution peut être retirée puis refaite : conserver chaque événement d'audit.
+SET @has_unique_badge_award := (
+    SELECT COUNT(*) FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'reward_admin_badge_awards'
+      AND INDEX_NAME = 'uq_admin_badge_award'
+      AND NON_UNIQUE = 0
+);
+SET @sql := IF(
+    @has_unique_badge_award > 0,
+    'ALTER TABLE reward_admin_badge_awards DROP INDEX uq_admin_badge_award, ADD INDEX idx_badge_award_user_key (user_id, badge_key)',
+    'SELECT 1'
+);
+PREPARE badge_award_history_stmt FROM @sql;
+EXECUTE badge_award_history_stmt;
+DEALLOCATE PREPARE badge_award_history_stmt;
+
 CREATE TABLE IF NOT EXISTS reward_point_adjustments (
     id           INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     user_id      INT UNSIGNED NOT NULL,
@@ -257,10 +275,27 @@ CREATE TABLE IF NOT EXISTS reward_shop_purchases (
     user_id      INT UNSIGNED NOT NULL,
     item_key     VARCHAR(48) NOT NULL,
     points_spent SMALLINT UNSIGNED NOT NULL,
+    acquired_via_pass TINYINT(1) NOT NULL DEFAULT 0,
     purchased_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_reward_shop_item (user_id, item_key),
     CONSTRAINT fk_reward_shop_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Identifie les articles obtenus gratuitement grâce au Pass, y compris sur une base existante.
+SET @has_pass_purchase_marker := (
+    SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'reward_shop_purchases'
+      AND COLUMN_NAME = 'acquired_via_pass'
+);
+SET @sql := IF(
+    @has_pass_purchase_marker = 0,
+    'ALTER TABLE reward_shop_purchases ADD COLUMN acquired_via_pass TINYINT(1) NOT NULL DEFAULT 0 AFTER points_spent',
+    'SELECT 1'
+);
+PREPARE reward_shop_pass_purchase_stmt FROM @sql;
+EXECUTE reward_shop_pass_purchase_stmt;
+DEALLOCATE PREPARE reward_shop_pass_purchase_stmt;
 
 CREATE TABLE IF NOT EXISTS user_reward_loadouts (
     user_id    INT UNSIGNED NOT NULL PRIMARY KEY,
@@ -273,13 +308,33 @@ CREATE TABLE IF NOT EXISTS user_reward_loadouts (
 CREATE TABLE IF NOT EXISTS reward_shop_passes (
     id                  INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     user_id             INT UNSIGNED NOT NULL,
-    source_submission_id INT UNSIGNED NOT NULL,
+    source_submission_id INT UNSIGNED NULL,
     granted_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     expires_at          DATETIME NOT NULL,
     celebrated_at       DATETIME NULL DEFAULT NULL,
     UNIQUE KEY uq_reward_shop_pass_submission (source_submission_id),
     KEY idx_reward_shop_pass_user_expiry (user_id, expires_at),
     KEY idx_reward_shop_pass_reveal (user_id, celebrated_at, id),
-    CONSTRAINT fk_reward_shop_pass_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_reward_shop_pass_submission FOREIGN KEY (source_submission_id) REFERENCES course_completion_submissions(id) ON DELETE CASCADE
+    CONSTRAINT fk_reward_shop_pass_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- La source de formation est conservée comme référence, mais sans FK pour
+-- rester compatible avec les bases existantes et les passes manuels.
+SET @has_pass_submission_fk := (
+    SELECT COUNT(*)
+    FROM information_schema.REFERENTIAL_CONSTRAINTS
+    WHERE CONSTRAINT_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'reward_shop_passes'
+      AND CONSTRAINT_NAME = 'fk_reward_shop_pass_submission'
+);
+SET @sql := IF(
+    @has_pass_submission_fk > 0,
+    'ALTER TABLE reward_shop_passes DROP FOREIGN KEY fk_reward_shop_pass_submission',
+    'SELECT 1'
+);
+PREPARE reward_shop_pass_fk_stmt FROM @sql;
+EXECUTE reward_shop_pass_fk_stmt;
+DEALLOCATE PREPARE reward_shop_pass_fk_stmt;
+
+ALTER TABLE reward_shop_passes
+    MODIFY COLUMN source_submission_id INT UNSIGNED NULL;

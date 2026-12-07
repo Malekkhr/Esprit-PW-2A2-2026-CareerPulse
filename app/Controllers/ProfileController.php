@@ -69,7 +69,18 @@ final class ProfileController extends DatabaseController
             'rewardLoadout' => $this->fetchRewardLoadout($userId),
             'activeAvatarAsset' => $this->activeRewardAvatar($userId),
             'pendingShopPass' => RewardShopPassService::findPendingActivation($this->db, $userId),
+            'activeShopPass' => RewardShopPassService::findActive($this->db, $userId),
+            'ownedRewardBadges' => $this->ownedRewardBadges($userId),
         ]);
+    }
+
+    private function ownedRewardBadges(int $userId): array
+    {
+        $keys = $this->fetchRewardBadgeKeys($userId);
+        return array_values(array_filter(
+            \CareerPulse\RewardsCatalog::BADGES,
+            static fn(array $badge): bool => in_array($badge['key'], $keys, true)
+        ));
     }
 
     private function activeRewardAvatar(int $userId): string

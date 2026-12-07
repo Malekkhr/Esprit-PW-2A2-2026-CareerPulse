@@ -773,6 +773,7 @@ final class AuthController extends DatabaseController
             'rewardProgress' => $rewardProgress,
             'pointsToNextLevel' => $pointsToNextLevel,
             'rewardBadges' => $rewardBadges,
+            'ownedRewardBadges' => array_values(array_filter($rewardBadges, static fn(array $badge): bool => $badge['unlocked'])),
             'rewardCoupons' => $this->fetchRewardCoupons($userId),
             'nextDiscount' => $nextDiscount,
             'completionSubmissionStatuses' => $this->fetchCompletionSubmissionStatuses($userId),
@@ -841,9 +842,15 @@ final class AuthController extends DatabaseController
                     return;
                 }
                 $purchase = $this->db->prepare(
-                    'INSERT INTO reward_shop_purchases (user_id, item_key, points_spent) VALUES (:user_id, :item_key, :points)'
+                    'INSERT INTO reward_shop_purchases (user_id, item_key, points_spent, acquired_via_pass)
+                     VALUES (:user_id, :item_key, :points, :via_pass)'
                 );
-                $purchase->execute(['user_id' => $userId, 'item_key' => $itemKey, 'points' => $purchasePrice]);
+                $purchase->execute([
+                    'user_id' => $userId,
+                    'item_key' => $itemKey,
+                    'points' => $purchasePrice,
+                    'via_pass' => $freeShopPass ? 1 : 0,
+                ]);
                 $this->db->commit();
                 flash('success', $freeShopPass ? 'Article débloqué gratuitement grâce au Pass boutique !' : 'Article acheté ! Tu peux maintenant l’équiper.');
                 return;
@@ -893,6 +900,20 @@ final class AuthController extends DatabaseController
             if (!$lockUser->fetchColumn()) {
                 throw new \RuntimeException('Compte introuvable.');
             }
+            // Recharge le jeton côté serveur au moment du clic : l'ID caché du
+            // formulaire peut provenir d'une page profil restée ouverte.
+            $pendingPass = RewardShopPassService::findPendingActivation($this->db, $userId);
+            if ($pendingPass === null) {
+                if (RewardShopPassService::findActive($this->db, $userId) !== null) {
+                    $this->db->rollBack();
+                    flash('success', 'Ton Pass boutique est déjà activé : toute la boutique est gratuite.');
+                    return;
+                }
+                $this->db->rollBack();
+                flash('error', 'Le jeton est présent, mais la base n’a pas encore la mise à jour du pass. Importe database/migration_shop_pass_optional_submission.sql dans phpMyAdmin.');
+                return;
+            }
+            $passId = (int) $pendingPass['id'];
             if (!RewardShopPassService::activatePending($this->db, $userId, $passId)) {
                 $this->db->rollBack();
                 flash('error', 'Ce jeton a déjà été activé ou n’est plus disponible.');
