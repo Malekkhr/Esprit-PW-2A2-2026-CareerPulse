@@ -32,7 +32,18 @@
         <aside class="cp-panel cp-profile-side">
             <div class="cp-profile-appearance">
                 <div class="cp-game-avatar cp-frame--<?= e($rewardLoadout['frame_key']) ?>"><img src="<?= e($activeAvatarAsset) ?>" alt="Avatar de <?= e($user->getUsername()) ?>"></div>
-                <div><strong><?= e($user->getUsername()) ?></strong><small>Apparence du profil</small><a href="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">Personnaliser dans la boutique →</a></div>
+                <div class="cp-profile-identity">
+                    <strong><?= e($user->getUsername()) ?></strong>
+                    <?php if (!empty($ownedRewardBadges)): ?>
+                        <span class="cp-profile-identity__badges" aria-label="Badges de <?= e($user->getUsername()) ?>">
+                            <?php foreach ($ownedRewardBadges as $ownedBadge): ?>
+                                <img src="app/Views/assets/front/img/badges/<?= e($ownedBadge['icon']) ?>" alt="<?= e($ownedBadge['name']) ?>" title="<?= e($ownedBadge['name']) ?>">
+                            <?php endforeach; ?>
+                        </span>
+                    <?php endif; ?>
+                    <small>Apparence du profil</small>
+                    <a href="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">Personnaliser dans la boutique →</a>
+                </div>
             </div>
             <section class="cp-profile-badges" id="mes-badges" aria-labelledby="cp-profile-badges-title">
                 <div class="cp-side-head"><h2 id="cp-profile-badges-title">Mes badges</h2><span class="cp-status-label"><?= count($ownedRewardBadges) ?></span></div>
@@ -41,7 +52,7 @@
                 <?php else: ?>
                     <div class="cp-profile-badge-list">
                         <?php foreach ($ownedRewardBadges as $ownedBadge): ?>
-                            <?php if ($ownedBadge['key'] === 'secret_shop_pass' && $activeShopPass === null): ?>
+                            <?php if ($ownedBadge['key'] === 'secret_shop_pass' && $pendingShopPass !== null && $activeShopPass === null): ?>
                                 <form class="cp-profile-badge cp-profile-badge--token" method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>" data-cp-token-activation title="<?= e($ownedBadge['description']) ?>">
                                     <?= csrf_input() ?><input type="hidden" name="action" value="shop_pass_activate"><input type="hidden" name="pass_id" value="<?= (int) ($pendingShopPass['id'] ?? 0) ?>">
                                     <button class="cp-profile-token__trigger" type="submit" aria-label="Toucher le jeton mythique pour activer la boutique gratuite">

@@ -230,6 +230,20 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    document.querySelectorAll('form[data-cp-token-activation]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            if (form.dataset.cpSubmitting === 'true') return;
+            event.preventDefault();
+            form.dataset.cpSubmitting = 'true';
+            form.classList.add('is-activating');
+            form.setAttribute('aria-busy', 'true');
+            const button = form.querySelector('button[type="submit"]');
+            if (button) button.disabled = true;
+            const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500;
+            window.setTimeout(() => form.submit(), delay);
+        });
+    });
+
     const searchInput = document.getElementById('course-search');
     const categorySelect = document.getElementById('course-category-filter');
     const levelSelect = document.getElementById('course-level-filter');
