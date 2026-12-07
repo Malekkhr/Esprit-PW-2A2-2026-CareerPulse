@@ -10,7 +10,6 @@ $f = [
     'description' => old_input('description', $editingCourse?->getDescription() ?? ''),
     'status'      => old_input('status', $editingCourse?->getStatus() ?? 'Publiée'),
 ];
-$hasLogo = $editingCourse !== null && $editingCourse->getLogo() !== '';
 ?>
 <div class="mb-6">
     <p class="mb-2 text-xs font-bold uppercase tracking-[.16em] text-brand-600 dark:text-brand-400">CATALOGUE PÉDAGOGIQUE</p>
@@ -18,10 +17,10 @@ $hasLogo = $editingCourse !== null && $editingCourse->getLogo() !== '';
     <p class="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">Créez, modifiez ou supprimez les formations associées aux catégories.</p>
 </div>
 
-<div class="grid grid-cols-1 gap-6 cp-admin-offers-grid">
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
     <section class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
         <h2 class="text-theme-xl font-bold text-gray-800 dark:text-white/90"><?= $editingCourse ? 'Modifier la formation' : 'Ajouter une formation' ?></h2>
-        <form method="post" enctype="multipart/form-data" action="<?= e(route('admin/courses')) ?>" class="mt-4 space-y-4" id="course-form" data-cp-validate novalidate>
+        <form method="post" action="<?= e(route('admin/courses')) ?>" class="mt-4 space-y-4" id="course-form" data-cp-validate novalidate>
             <?= csrf_input() ?>
             <input type="hidden" name="action" value="<?= $editingCourse ? 'update' : 'create' ?>">
             <?php if ($editingCourse): ?>
@@ -76,17 +75,6 @@ $hasLogo = $editingCourse !== null && $editingCourse->getLogo() !== '';
                 </div>
             </div>
 
-            <div class="cp-offer-field cp-offer-logo-field">
-                <label for="course-logo">Logo de la formation (facultatif)</label>
-                <input class="cp-offer-file-input" id="course-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="course-logo-help">
-                <label for="course-logo" class="cp-offer-upload"><span class="cp-offer-upload__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="cp-offer-upload__copy"><strong id="course-logo-file-name"><?= $hasLogo ? 'Remplacer le logo actuel' : 'Ajouter un logo' ?></strong><small>PNG, JPG ou WebP · 2 Mo maximum</small></span><span class="cp-offer-upload__button">Parcourir</span></label>
-                <p id="course-logo-help" class="cp-offer-help">Choisissez une image PNG, JPG ou WebP de 2 Mo maximum.</p>
-                <?php if ($hasLogo): ?>
-                    <label class="cp-offer-remove-logo" for="course-remove-logo"><input id="course-remove-logo" name="remove_logo" type="checkbox" value="1"><span>Supprimer le logo actuel</span></label>
-                <?php endif; ?>
-                <div id="course-logo-preview-wrap" class="mt-2 flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900" <?= $hasLogo ? '' : 'hidden' ?>><img id="course-logo-preview" src="<?= $hasLogo ? e($editingCourse->getLogo()) : '' ?>" data-saved-logo="<?= $hasLogo ? '1' : '0' ?>" alt="Aperçu du logo" class="h-12 w-12 rounded-xl border border-gray-200 bg-white object-contain p-1"><span id="course-logo-preview-label" class="text-xs text-gray-500"><?= $hasLogo ? 'Logo actuel — choisissez une image pour le remplacer.' : 'Aperçu du logo sélectionné.' ?></span></div>
-            </div>
-
             <div>
                 <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="skills">Compétences clés</label>
                 <input class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="skills" name="skills" placeholder="Ex : JS · DOM · Events" value="<?= e($f['skills']) ?>" maxlength="255" data-label="Les compétences" data-v="max" data-max="255">
@@ -106,7 +94,7 @@ $hasLogo = $editingCourse !== null && $editingCourse->getLogo() !== '';
         </form>
     </section>
 
-    <section class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+    <section class="rounded-2xl border border-gray-200 bg-white p-5 xl:col-span-2 dark:border-gray-800 dark:bg-white/[0.03]">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-theme-xl font-bold text-gray-800 dark:text-white/90">Liste des formations (<?= count($courses) ?>)</h2>
             <input type="text" id="admin-course-search" placeholder="Filtrer la liste..." class="rounded-xl border border-gray-200 px-3.5 py-2 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white">
@@ -126,11 +114,8 @@ $hasLogo = $editingCourse !== null && $editingCourse->getLogo() !== '';
                     <?php foreach ($courses as $course): ?>
                         <tr class="border-b border-gray-100 last:border-0 dark:border-gray-800">
                             <td class="py-4 pr-4 font-semibold text-gray-800 dark:text-white/90">
-                                <div class="flex items-center gap-3">
-                                    <?php if ($course->getLogo() !== ''): ?><img src="<?= e($course->getLogo()) ?>" alt="Logo <?= e($course->getTitle()) ?>" class="h-10 w-10 shrink-0 rounded-lg border border-gray-200 bg-white object-contain p-1"><?php else: ?><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 font-bold text-brand-700"><?= e(mb_strtoupper(mb_substr($course->getTitle(), 0, 1))) ?></span><?php endif; ?>
-                                    <span><?= e($course->getTitle()) ?>
-                                    <small class="mt-1 block font-normal text-gray-400"><?= e($course->getSkills()) ?></small></span>
-                                </div>
+                                <?= e($course->getTitle()) ?>
+                                <small class="mt-1 block font-normal text-gray-400"><?= e($course->getSkills()) ?></small>
                             </td>
                             <td class="py-4 pr-4"><span class="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-400"><?= e($course->getCategory()) ?></span></td>
                             <td class="py-4 pr-4 text-gray-600 dark:text-gray-300"><?= e($course->getDuration()) ?> · <?= e($course->getLevel()) ?></td>

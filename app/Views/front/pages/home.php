@@ -53,7 +53,7 @@
                 <?php foreach ($courses as $course): ?>
                     <article class="cp-course-card">
                         <div class="cp-course-media">
-                            <img src="<?= e($course->getImageUrl()) ?>" alt="Illustration de la formation <?= e($course->getTitle()) ?>">
+                            <img src="app/Views/assets/front/img/<?= e($course->getImage()) ?>" alt="Illustration de la formation <?= e($course->getTitle()) ?>">
                             <span class="cp-course-label"><?= e($course->getCategory()) ?></span>
                         </div>
                         <div class="cp-course-body">

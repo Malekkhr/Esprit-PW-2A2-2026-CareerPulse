@@ -40,21 +40,12 @@ CREATE TABLE IF NOT EXISTS courses (
     duration    VARCHAR(60)  NOT NULL,
     level       VARCHAR(60)  NOT NULL,
     image       VARCHAR(120) NOT NULL DEFAULT 'course-1.png',
-    logo        VARCHAR(255) NULL,
     skills      VARCHAR(255) NOT NULL DEFAULT '',
     description TEXT NULL,
     status      ENUM('Publiée','Brouillon') NOT NULL DEFAULT 'Publiée',
     created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_course_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- Base déjà existante : ajoute la colonne `logo` seulement si elle manque (ré-importable sans erreur).
-SET @has_logo := (SELECT COUNT(*) FROM information_schema.COLUMNS
-                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'courses' AND COLUMN_NAME = 'logo');
-SET @sql := IF(@has_logo = 0, 'ALTER TABLE courses ADD COLUMN logo VARCHAR(255) NULL AFTER image', 'SELECT 1');
-PREPARE stmt FROM @sql;
-EXECUTE stmt;
-DEALLOCATE PREPARE stmt;
 
 -- ---------- Inscriptions des Utilisateurs aux Formations ----------
 CREATE TABLE IF NOT EXISTS course_enrollments (
