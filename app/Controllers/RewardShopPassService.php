@@ -62,6 +62,77 @@ final class RewardShopPassService
         );
         $stmt->execute(['user_id' => $userId]);
         $pass = $stmt->fetch();
+        if ($pass) {
+            return $pass;
+        }
+
+        // Les anciennes versions démarraient la semaine dès l'attribution.
+        // Réarme une seule fois un ancien pass expiré, même si son animation a
+        // déjà été affichée. granted_at sert de marqueur sans nouvelle colonne.
+        $legacy = $db->prepare(
+            "SELECT id FROM reward_shop_passes
+             WHERE user_id = :user_id AND expires_at <= CURRENT_TIMESTAMP
+               AND expires_at <> '1970-01-01 00:00:00'
+             ORDER BY id ASC LIMIT 1"
+        );
+        $legacy->execute(['user_id' => $userId]);
+        $legacyId = (int) $legacy->fetchColumn();
+        if ($legacyId > 0) {
+            $rearm = $db->prepare(
+                "UPDATE reward_shop_passes
+                 SET expires_at = '1970-01-01 00:00:00',
+                     granted_at = '1970-01-01 00:00:00',
+                     celebrated_at = COALESCE(celebrated_at, CURRENT_TIMESTAMP)
+                 WHERE id = :id AND user_id = :user_id AND expires_at <= CURRENT_TIMESTAMP
+                   AND expires_at <> '1970-01-01 00:00:00'"
+            );
+            $rearm->execute(['id' => $legacyId, 'user_id' => $userId]);
+            if ($rearm->rowCount() === 1) {
+                return ['id' => $legacyId];
+            }
+        }
+
+        // Un badge secret attribué manuellement doit aussi donner un vrai pass activable.
+        $active = self::findActive($db, $userId);
+        if ($active !== null) {
+            return null;
+        }
+
+        $badge = $db->prepare(
+            "SELECT 1 FROM user_badges WHERE user_id = :user_id AND badge_key = 'secret_shop_pass' LIMIT 1"
+        );
+        $badge->execute(['user_id' => $userId]);
+        if (!$badge->fetchColumn()) {
+            return null;
+        }
+
+        // Si le badge a été attribué manuellement, le pass reste valable même
+        // sans attestation source. Les gains aléatoires gardent leur source réelle.
+        $submission = $db->prepare(
+            "SELECT s.id
+             FROM course_completion_submissions s
+             WHERE s.user_id = :user_id
+               AND NOT EXISTS (
+                   SELECT 1 FROM reward_shop_passes p WHERE p.source_submission_id = s.id
+               )
+             ORDER BY s.reviewed_at DESC, s.id DESC
+             LIMIT 1"
+        );
+        $submission->execute(['user_id' => $userId]);
+        $submissionId = (int) $submission->fetchColumn();
+
+        // INSERT IGNORE évite les doublons si deux pages s'ouvrent simultanément.
+        $grant = $db->prepare(
+            "INSERT IGNORE INTO reward_shop_passes (user_id, source_submission_id, expires_at)
+             VALUES (:user_id, :submission_id, '1970-01-01 00:00:00')"
+        );
+        $grant->execute(['user_id' => $userId, 'submission_id' => $submissionId > 0 ? $submissionId : null]);
+        if ($grant->rowCount() === 1) {
+            return ['id' => (int) $db->lastInsertId()];
+        }
+
+        $stmt->execute(['user_id' => $userId]);
+        $pass = $stmt->fetch();
         return $pass ?: null;
     }
 
@@ -85,18 +156,33 @@ final class RewardShopPassService
         if (!$db->inTransaction()) {
             throw new LogicException('L’activation du pass doit rester dans une transaction.');
         }
-        if ($userId < 1 || $passId < 1) {
+        if ($userId < 1) {
             return false;
         }
 
-        $pending = $db->prepare(
-            "SELECT id FROM reward_shop_passes
-             WHERE id = :id AND user_id = :user_id AND expires_at = '1970-01-01 00:00:00'
-             FOR UPDATE"
-        );
-        $pending->execute(['id' => $passId, 'user_id' => $userId]);
-        if (!$pending->fetchColumn()) {
-            return false;
+        $pendingId = 0;
+        if ($passId > 0) {
+            $pending = $db->prepare(
+                "SELECT id FROM reward_shop_passes
+                 WHERE id = :id AND user_id = :user_id AND expires_at = '1970-01-01 00:00:00'
+                 FOR UPDATE"
+            );
+            $pending->execute(['id' => $passId, 'user_id' => $userId]);
+            $pendingId = (int) $pending->fetchColumn();
+        }
+        if ($pendingId < 1) {
+            // La page profil peut avoir gardé un ID périmé. Reprend le pass
+            // en attente le plus ancien appartenant à cet utilisateur.
+            $pending = $db->prepare(
+                "SELECT id FROM reward_shop_passes
+                 WHERE user_id = :user_id AND expires_at = '1970-01-01 00:00:00'
+                 ORDER BY granted_at ASC, id ASC LIMIT 1 FOR UPDATE"
+            );
+            $pending->execute(['user_id' => $userId]);
+            $pendingId = (int) $pending->fetchColumn();
+            if ($pendingId < 1) {
+                return false;
+            }
         }
 
         $active = $db->prepare(
@@ -114,7 +200,7 @@ final class RewardShopPassService
         ));
         $activate->execute([
             'extends_until' => $extendsUntil ?: null,
-            'id' => $passId,
+            'id' => $pendingId,
             'user_id' => $userId,
         ]);
         return $activate->rowCount() === 1;
