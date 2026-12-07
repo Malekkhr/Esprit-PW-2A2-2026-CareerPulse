@@ -1,5 +1,18 @@
 <main class="cp-section">
     <div class="cp-container cp-dashboard">
+    <?php if ($user->getRole() === 'user'): ?>
+        <section class="cp-panel cp-dashboard-applications" aria-labelledby="cp-dash-apps">
+            <div class="cp-side-head"><h2 id="cp-dash-apps">Mes candidatures</h2><span class="cp-status-label"><?= (int) $applicationStats['total'] ?></span></div>
+            <?php if ((int) $applicationStats['total'] === 0): ?>
+                <p class="cp-muted">Vous n’avez pas encore postulé. Trouvez une offre et lancez votre première candidature.</p>
+                <a href="<?= e(route('offers')) ?>" class="cp-btn cp-btn--primary cp-btn--sm">Voir les offres</a>
+            <?php else: ?>
+                <p class="cp-muted"><?= (int) $applicationStats['open'] ?> en attente de décision · <?= (int) $applicationStats['by_status']['Acceptée'] ?> acceptée(s) · taux de réponse <?= (int) $applicationStats['response_rate'] ?> %</p>
+                <?php if (!empty($upcomingInterviews)): ?><ul class="cp-app-reminders"><?php foreach ($upcomingInterviews as $interview): ?><li><i class="fa fa-calendar-check" aria-hidden="true"></i><span><strong><?= e($interview['title']) ?></strong> · <?= e(date('d/m/Y H:i', strtotime($interview['event_at']))) ?><small><?= e($interview['offer_title']) ?> — <?= e($interview['company']) ?></small></span></li><?php endforeach; ?></ul><?php endif; ?>
+                <a href="<?= e(route('applications')) ?>" class="cp-btn cp-btn--outline cp-btn--sm">Ouvrir mon suivi</a>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
         <div class="cp-page-heading">
             <p class="cp-eyebrow">ESPACE UTILISATEUR · FRONTOFFICE</p>
             <h1>Bienvenue, <?= e($user->getUsername()) ?></h1>
