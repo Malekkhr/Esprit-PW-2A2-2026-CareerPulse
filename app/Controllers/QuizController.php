@@ -14,6 +14,7 @@ final class QuizController extends DatabaseController
 {
     use CatalogQueries;
     use UserQueries;
+    use QuizQueries;
 
     /** true : l'étudiant peut repasser le quiz depuis son espace (le nouveau résultat remplace l'ancien). */
     private const ALLOW_RETAKE = true;
@@ -24,6 +25,10 @@ final class QuizController extends DatabaseController
         $this->guardStudent();
 
         $questions = $this->loadQuestions();
+        if ($questions === []) {
+            flash('error', 'Le quiz n’est pas disponible pour le moment. Réessayez plus tard.');
+            redirect_to('dashboard');
+        }
         $currentLevel = AuthController::currentUserLevel();
         $retake = $currentLevel !== null;
 
@@ -53,7 +58,7 @@ final class QuizController extends DatabaseController
                     }
                 }
                 $level = CourseLevel::fromScore($score, count($questions));
-                $this->saveResult((int) $_SESSION['user_id'], $score, $level);
+                $this->saveResult((int) $_SESSION['user_id'], $score, count($questions), $level);
                 redirect_to('quiz/result');
             }
         }
@@ -96,7 +101,7 @@ final class QuizController extends DatabaseController
         $this->render('front', 'quiz-result', 'Résultat du quiz', 'quiz', [
             'level' => $level,
             'score' => (int) $user->getQuizScore(),
-            'total' => count($this->loadQuestions()),
+            'total' => $this->lastAttemptTotal((int) $user->getId()) ?? count($this->loadQuestions()),
             'accessibleCourses' => $accessible,
             'lockedCount' => $lockedCount,
             'canRetake' => self::ALLOW_RETAKE,
@@ -116,16 +121,44 @@ final class QuizController extends DatabaseController
     /** @return array<int, array{question: string, options: string[], answer: int}> */
     private function loadQuestions(): array
     {
-        $questions = require __DIR__ . '/../../config/quiz.php';
-
-        return array_values(is_array($questions) ? $questions : []);
+        return $this->fetchActiveQuizQuestions();
     }
 
-    private function saveResult(int $userId, int $score, string $level): void
+    /** Met à jour le niveau de l'étudiant ET ajoute la note à l'historique consulté par l'admin. */
+    private function saveResult(int $userId, int $score, int $total, string $level): void
     {
-        $sql = 'UPDATE users SET level = :level, quiz_score = :score, quiz_taken_at = NOW() WHERE id = :id';
-        $params = ['level' => $level, 'score' => $score, 'id' => $userId];
+        $this->db->beginTransaction();
+        try {
+            $sql = 'UPDATE users SET level = :level, quiz_score = :score, quiz_taken_at = NOW() WHERE id = :id';
+            $this->db->prepare($sql)->execute(['level' => $level, 'score' => $score, 'id' => $userId]);
 
-        $this->db->prepare($sql)->execute($params);
+            try {
+                $this->db->prepare(
+                    'INSERT INTO quiz_attempts (user_id, score, total, level, taken_at) VALUES (:user_id, :score, :total, :level, NOW())'
+                )->execute(['user_id' => $userId, 'score' => $score, 'total' => $total, 'level' => $level]);
+            } catch (\PDOException $e) {
+                // Table d'historique absente (migration non importée) : le niveau reste enregistré.
+            }
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /** Nombre de questions du dernier passage (le quiz a pu changer depuis). */
+    private function lastAttemptTotal(int $userId): ?int
+    {
+        try {
+            $stmt = $this->db->prepare('SELECT total FROM quiz_attempts WHERE user_id = :id ORDER BY taken_at DESC, id DESC LIMIT 1');
+            $stmt->execute(['id' => $userId]);
+            $total = $stmt->fetchColumn();
+
+            return $total === false ? null : (int) $total;
+        } catch (\PDOException $e) {
+            return null;
+        }
     }
 }

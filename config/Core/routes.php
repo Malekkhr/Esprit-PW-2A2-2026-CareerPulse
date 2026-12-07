@@ -39,6 +39,7 @@ return [
     'admin/offers'      => [Admin\OfferController::class, 'index'],
     'admin/offer-types' => [Admin\OfferTypeController::class, 'index'],
     'admin/categories'  => [Admin\CategoryController::class, 'index'],
+    'admin/quiz'        => [Admin\QuizController::class, 'index'],
     'admin/rewards'     => [Admin\RewardController::class, 'index'],
     'admin/gamification' => [Admin\GamificationController::class, 'index'],
     'admin/gamification/evidence' => [Admin\GamificationController::class, 'evidence'],
