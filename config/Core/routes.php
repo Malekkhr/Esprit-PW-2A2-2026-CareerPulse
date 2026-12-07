@@ -48,6 +48,7 @@ return [
     'admin/offers'      => [Admin\OfferController::class, 'index'],
     'admin/offer-types' => [Admin\OfferTypeController::class, 'index'],
     'admin/categories'  => [Admin\CategoryController::class, 'index'],
+    'admin/quiz'        => [Admin\QuizController::class, 'index'],
     'admin/rewards'     => [Admin\RewardController::class, 'index'],
 
     // Candidatures : liste, fiche, statut, entretiens / commentaires, suppression
