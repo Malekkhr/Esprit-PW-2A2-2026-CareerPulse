@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace CareerPulse\Controllers;
 
 use CareerPulse\CourseLevel;
-use CareerPulse\ApplicationStatus;
 use CareerPulse\Database;
 use CareerPulse\Models\UserModel;
 use CareerPulse\RewardsCatalog;
@@ -23,7 +22,6 @@ use PDOException;
 final class AuthController extends DatabaseController
 {
     use UserQueries;
-    use ApplicationQueries;
     use CatalogQueries;
 
     /** Protection anti force brute : 5 échecs => connexion bloquée 5 minutes. */
@@ -763,13 +761,8 @@ final class AuthController extends DatabaseController
             }
         }
 
-        $applicationStats = $user->getRole() === 'user' ? $this->applicationStats($userId) : ['total' => 0, 'open' => 0, 'by_status' => array_fill_keys(ApplicationStatus::ALL, 0), 'response_rate' => 0];
-        $upcomingInterviews = $user->getRole() === 'user' ? $this->fetchUpcomingInterviews($userId, 5) : [];
-
         $this->render('front', 'dashboard', 'Mon espace', 'dashboard', [
             'user' => $user,
-            'applicationStats' => $applicationStats,
-            'upcomingInterviews' => $upcomingInterviews,
             'enrolledCourses' => $enrolledCourses,
             'completedCourseIds' => $completedCourseIds,
             'completedCount' => $completedCount,

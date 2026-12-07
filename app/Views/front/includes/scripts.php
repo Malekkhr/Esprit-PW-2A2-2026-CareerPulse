@@ -4,4 +4,3 @@
 <?php if (!empty($extraScripts)): ?>
     <?= $extraScripts ?>
 <?php endif; ?>
-<script src="app/Views/assets/shared/applications.js" defer></script>
