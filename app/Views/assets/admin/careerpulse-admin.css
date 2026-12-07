@@ -244,3 +244,15 @@ input.is-invalid, select.is-invalid, textarea.is-invalid { border-color: #b42318
 .dark .gm-level-pill { border-color: #735a20; background: rgba(245,183,60,.12); color: #f6d27d; }
 @media (max-width: 1100px) { .gm-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } .gm-badge-gallery { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 640px) { .gm-metrics, .gm-badge-gallery { grid-template-columns: 1fr; } .gm-search { width: 100%; flex-wrap: wrap; } .gm-search .adm-input { width: 100%; } .gm-actions-panel { position: fixed; top: 50%; left: 50%; right: auto; width: min(94vw,440px); max-height: 80vh; overflow: auto; transform: translate(-50%,-50%); grid-template-columns: 1fr; } .gm-section-heading { align-items: flex-start; flex-direction: column; } }
+
+/* Notifications : demandes d'inscription aux formations ------------------- */
+.adm-requests { margin-bottom: 0; }
+.adm-requests--alert { border-color: #f79009; box-shadow: 0 0 0 3px rgba(247, 144, 9, .15); }
+.adm-requests__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.adm-requests__bell { display: inline-block; margin-right: 4px; }
+.adm-requests--alert .adm-requests__bell { animation: adm-ring 1.6s ease-in-out infinite; transform-origin: 50% 0; }
+.adm-notif-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; margin-left: auto; padding: 0 6px; border-radius: 999px; background: #d92d20; color: #fff; font-size: 11px; font-weight: 800; line-height: 1; }
+.adm-bell { position: relative; display: inline-flex; align-items: center; padding: 6px 8px; border: 1px solid #fedf89; border-radius: 10px; background: #fffaeb; font-size: 18px; line-height: 1; text-decoration: none; }
+.adm-bell .adm-notif-badge { position: absolute; top: -8px; right: -8px; margin: 0; }
+@keyframes adm-ring { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-14deg); } 50% { transform: rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .adm-requests--alert .adm-requests__bell { animation: none; } }

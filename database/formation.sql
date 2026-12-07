@@ -63,10 +63,26 @@ CREATE TABLE IF NOT EXISTS course_enrollments (
     user_id     INT UNSIGNED NOT NULL,
     course_id   INT UNSIGNED NOT NULL,
     enrolled_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status      ENUM('pending','accepted','refused') NOT NULL DEFAULT 'pending', -- demande validée par l'admin
+    decided_at  DATETIME NULL,
     UNIQUE KEY uq_user_course (user_id, course_id),
     CONSTRAINT fk_enroll_user   FOREIGN KEY (user_id)   REFERENCES users(id)   ON DELETE CASCADE,
     CONSTRAINT fk_enroll_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Base déjà existante : ajoute le statut de la demande. Les inscriptions déjà présentes restent « acceptées ».
+SET @has_status := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'course_enrollments' AND COLUMN_NAME = 'status');
+SET @sql := IF(@has_status = 0, 'ALTER TABLE course_enrollments ADD COLUMN status ENUM(''pending'',''accepted'',''refused'') NOT NULL DEFAULT ''accepted'' AFTER enrolled_at', 'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+SET @has_decided := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'course_enrollments' AND COLUMN_NAME = 'decided_at');
+SET @sql := IF(@has_decided = 0, 'ALTER TABLE course_enrollments ADD COLUMN decided_at DATETIME NULL AFTER status', 'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+-- Les nouvelles demandes démarrent « en attente » (sans toucher aux lignes existantes).
+ALTER TABLE course_enrollments MODIFY status ENUM('pending','accepted','refused') NOT NULL DEFAULT 'pending';
 
 -- ---------- Données initiales : Catégories ----------
 INSERT IGNORE INTO categories (id, name, description) VALUES

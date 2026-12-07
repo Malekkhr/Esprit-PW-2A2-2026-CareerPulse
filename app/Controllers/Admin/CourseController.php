@@ -21,6 +21,11 @@ final class CourseController extends AdminController
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && $this->postIsValid()) {
             $action = (string) ($_POST['action'] ?? 'create');
 
+            if ($action === 'enrollment_accept' || $action === 'enrollment_refuse') {
+                $this->decideEnrollment((int) ($_POST['enrollment_id'] ?? 0), $action === 'enrollment_accept');
+                redirect_to('admin/courses');
+            }
+
             if ($action === 'delete') {
                 $id = (int) ($_POST['course_id'] ?? 0);
                 if ($id > 0) {
@@ -99,7 +104,56 @@ final class CourseController extends AdminController
             'courses' => $this->fetchCourses(),
             'categories' => $this->fetchCategories(),
             'editingCourse' => $editId > 0 ? $this->findCourse($editId) : null,
+            'pendingEnrollments' => $this->fetchPendingEnrollments(),
         ]);
+    }
+
+    /**
+     * Demandes d'inscription en attente (les plus anciennes d'abord), avec l'étudiant et la formation.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function fetchPendingEnrollments(): array
+    {
+        $sql = "SELECT ce.id, ce.enrolled_at, u.username, u.email, u.level AS user_level,
+                       co.id AS course_id, co.title AS course_title, co.level AS course_level
+                FROM course_enrollments ce
+                INNER JOIN users u ON u.id = ce.user_id
+                INNER JOIN courses co ON co.id = ce.course_id
+                WHERE ce.status = 'pending'
+                ORDER BY ce.enrolled_at ASC, ce.id ASC";
+
+        return $this->db->query($sql)->fetchAll();
+    }
+
+    /** Accepte ou refuse une demande encore « en attente » (une décision déjà prise n'est pas écrasée). */
+    private function decideEnrollment(int $enrollmentId, bool $accept): void
+    {
+        if ($enrollmentId <= 0) {
+            return;
+        }
+
+        $info = $this->db->prepare(
+            'SELECT u.username, co.title
+             FROM course_enrollments ce
+             INNER JOIN users u ON u.id = ce.user_id
+             INNER JOIN courses co ON co.id = ce.course_id
+             WHERE ce.id = :id'
+        );
+        $info->execute(['id' => $enrollmentId]);
+        $row = $info->fetch();
+
+        $update = $this->db->prepare(
+            "UPDATE course_enrollments SET status = :status, decided_at = NOW() WHERE id = :id AND status = 'pending'"
+        );
+        $update->execute(['status' => $accept ? 'accepted' : 'refused', 'id' => $enrollmentId]);
+
+        if (!$row || $update->rowCount() === 0) {
+            flash('error', 'Cette demande a déjà été traitée ou n’existe plus.');
+            return;
+        }
+
+        flash('success', 'Inscription de « ' . $row['username'] . ' » à « ' . $row['title'] . ' » ' . ($accept ? 'acceptée.' : 'refusée.'));
     }
 
     /**

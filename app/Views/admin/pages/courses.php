@@ -18,7 +18,51 @@ $hasLogo = $editingCourse !== null && $editingCourse->getLogo() !== '';
     <p class="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">Créez, modifiez ou supprimez les formations associées aux catégories.</p>
 </div>
 
-<div class="grid grid-cols-1 gap-6 cp-admin-offers-grid">
+<section id="enrollment-requests" class="adm-card adm-requests<?= !empty($pendingEnrollments) ? ' adm-requests--alert' : '' ?>" aria-labelledby="enrollment-requests-title">
+    <div class="adm-requests__head">
+        <h2 id="enrollment-requests-title" class="text-theme-xl font-bold text-gray-800 dark:text-white/90">
+            <span class="adm-requests__bell" aria-hidden="true">🔔</span> Demandes d’inscription
+        </h2>
+        <span class="adm-badge <?= empty($pendingEnrollments) ? 'adm-badge--ok' : 'adm-badge--off' ?>"><?= count($pendingEnrollments) ?> en attente</span>
+    </div>
+    <?php if (empty($pendingEnrollments)): ?>
+        <p class="adm-empty">Aucune nouvelle demande : tout est à jour.</p>
+    <?php else: ?>
+        <p class="adm-help">Ces étudiants viennent de demander à s’inscrire. Acceptez ou refusez chaque demande : l’étudiant ne peut suivre la formation qu’une fois acceptée.</p>
+        <div class="adm-table-wrap">
+            <table class="adm-table" style="min-width: 640px;">
+                <thead><tr><th>Étudiant</th><th>Formation</th><th>Demandée le</th><th>Décision</th></tr></thead>
+                <tbody>
+                <?php foreach ($pendingEnrollments as $request): ?>
+                    <tr>
+                        <td><span class="adm-strong"><?= e($request['username']) ?></span><br><small><?= e($request['email']) ?></small></td>
+                        <td><?= e($request['course_title']) ?><br><small>Niveau <?= e($request['course_level']) ?></small></td>
+                        <td><?= e(date('d/m/Y H:i', strtotime((string) $request['enrolled_at']) ?: time())) ?></td>
+                        <td>
+                            <div class="adm-actions">
+                                <form method="post" action="<?= e(route('admin/courses')) ?>" class="adm-inline">
+                                    <?= csrf_input() ?>
+                                    <input type="hidden" name="action" value="enrollment_accept">
+                                    <input type="hidden" name="enrollment_id" value="<?= (int) $request['id'] ?>">
+                                    <button type="submit" class="adm-btn adm-btn--primary adm-btn--sm">Accepter</button>
+                                </form>
+                                <form method="post" action="<?= e(route('admin/courses')) ?>" class="adm-inline">
+                                    <?= csrf_input() ?>
+                                    <input type="hidden" name="action" value="enrollment_refuse">
+                                    <input type="hidden" name="enrollment_id" value="<?= (int) $request['id'] ?>">
+                                    <button type="submit" class="adm-btn adm-btn--danger adm-btn--sm">Refuser</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+
+<div class="grid grid-cols-1 gap-6 cp-admin-offers-grid mt-6">
     <section class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
         <h2 class="text-theme-xl font-bold text-gray-800 dark:text-white/90"><?= $editingCourse ? 'Modifier la formation' : 'Ajouter une formation' ?></h2>
         <form method="post" enctype="multipart/form-data" action="<?= e(route('admin/courses')) ?>" class="mt-4 space-y-4" id="course-form" data-cp-validate novalidate>

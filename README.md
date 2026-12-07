@@ -10,6 +10,13 @@ CareerPulse est une application PHP/MySQL pour découvrir des formations et des 
 - **Administration** : gestion des formations, catégories, comptes, offres, types d’offres et validation des preuves, badges et points de gamification.
 - **CareerPulse Match** : score de compatibilité simple entre le profil étudiant et chaque offre.
 
+## Inscription aux formations (validation par l'administrateur)
+
+- Quand un étudiant clique sur « S’inscrire », il envoie une **demande** (statut *en attente*). Il peut l'annuler tant qu'elle n'est pas traitée.
+- Dans **Back-office > Gestion des formations**, la section « Demandes d’inscription » affiche chaque nouvelle demande, avec un badge de notification (barre latérale et cloche de l'en-tête). L'administrateur clique sur **Accepter** ou **Refuser**.
+- L'étudiant ne suit la formation (et ne peut envoyer une preuve de fin) qu'une fois la demande **acceptée**. Après un refus, il peut refaire une demande.
+- Base de données : tout est dans `database/formation.sql` (table `course_enrollments` avec `status` et `decided_at`). Réimportez ce fichier dans phpMyAdmin : sur une base existante, les inscriptions déjà présentes restent acceptées.
+
 ## Règles métier du module Offres
 
 - Une offre doit avoir un titre, une entreprise, une ville, une description, un mode de travail valide et un type actif.

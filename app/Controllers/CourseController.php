@@ -33,6 +33,7 @@ final class CourseController extends DatabaseController
             'courses' => $courses,
             'categories' => $this->fetchCategories(),
             'enrolledIds' => $userId > 0 ? $this->fetchEnrolledIds($userId) : [],
+            'enrollmentStatuses' => $userId > 0 ? $this->fetchEnrollmentStatuses($userId) : [],
             'completedIds' => $userId > 0 ? $this->fetchCompletedCourseIds($userId) : [],
             'gate' => $gate,
             'lockedIds' => $lockedIds,
@@ -56,6 +57,7 @@ final class CourseController extends DatabaseController
 
         $userId = AuthController::isAuthenticated() ? (int) $_SESSION['user_id'] : 0;
         $enrolledIds = $userId > 0 ? $this->fetchEnrolledIds($userId) : [];
+        $enrollmentStatuses = $userId > 0 ? $this->fetchEnrollmentStatuses($userId) : [];
         $gate = $this->levelGate();
 
         $category = $course->getCategoryId() > 0 ? $this->findCategory($course->getCategoryId()) : null;
@@ -70,6 +72,7 @@ final class CourseController extends DatabaseController
             'course' => $course,
             'category' => $category,
             'isEnrolled' => in_array($course->getId(), $enrolledIds, true),
+            'enrollmentStatus' => $enrollmentStatuses[$course->getId()] ?? null, // null | pending | accepted | refused
             'related' => array_slice($related, 0, 3),
             'gate' => $gate,
             'locked' => $this->isLocked($gate, $course->getLevel()),
@@ -132,6 +135,7 @@ final class CourseController extends DatabaseController
                         'pending' => ['error', 'Une preuve pour cette formation attend déjà la validation de l’admin.'],
                         'already' => ['error', 'Cette formation est déjà validée et ses points ont été attribués.'],
                         'not_enrolled' => ['error', 'Inscris-toi à cette formation avant d’envoyer une preuve.'],
+                        'not_accepted' => ['error', 'Ton inscription doit d’abord être acceptée par l’admin avant d’envoyer une preuve.'],
                         'missing_file' => ['error', 'Ajoute une preuve de fin de formation (PDF, JPG ou PNG).'],
                         'invalid_file' => ['error', 'Le fichier doit être un PDF, JPG ou PNG de 5 Mo maximum.'],
                     ];
@@ -142,8 +146,11 @@ final class CourseController extends DatabaseController
                 if ($this->isCourseCompleted($userId, $courseId)) {
                     flash('error', 'Cette formation est terminée ; elle reste dans ton parcours et ses points sont conservés.');
                 } else {
+                    $wasPending = ($this->fetchEnrollmentStatuses($userId)[$courseId] ?? '') === 'pending';
                     $this->unenroll($userId, $courseId);
-                    flash('success', 'Votre inscription à cette formation a été annulée.');
+                    flash('success', $wasPending
+                        ? 'Votre demande d’inscription a été annulée.'
+                        : 'Votre inscription à cette formation a été annulée.');
                 }
             } else {
                 $gate = $this->levelGate();
@@ -156,19 +163,42 @@ final class CourseController extends DatabaseController
                     redirect_to($returnAction, $returnParams);
                 }
 
-                $added = $this->enroll($userId, $courseId);
-                flash('success', $added ? 'Inscription à la formation enregistrée dans votre compte !' : 'Vous êtes déjà inscrit à cette formation.');
+                $result = $this->enroll($userId, $courseId);
+                $messages = [
+                    'requested' => ['success', 'Demande d’inscription envoyée ! Un administrateur doit l’accepter avant que vous puissiez suivre la formation.'],
+                    'pending' => ['error', 'Votre demande d’inscription est déjà en attente de validation.'],
+                    'accepted' => ['error', 'Vous êtes déjà inscrit à cette formation.'],
+                ];
+                [$kind, $message] = $messages[$result] ?? ['error', 'La demande n’a pas pu être enregistrée.'];
+                flash($kind, $message);
             }
         }
         redirect_to($returnAction, $returnParams);
     }
 
-    private function enroll(int $userId, int $courseId): bool
+    /**
+     * Crée une DEMANDE d'inscription (statut « en attente »), à accepter ou refuser par l'admin.
+     * Une demande refusée peut être renvoyée ; une demande en attente ou acceptée ne change pas.
+     *
+     * @return string 'requested' | 'pending' | 'accepted'
+     */
+    private function enroll(int $userId, int $courseId): string
     {
-        $stmt = $this->db->prepare('INSERT IGNORE INTO course_enrollments (user_id, course_id) VALUES (:user_id, :course_id)');
+        $stmt = $this->db->prepare(
+            "INSERT INTO course_enrollments (user_id, course_id, status) VALUES (:user_id, :course_id, 'pending')
+             ON DUPLICATE KEY UPDATE
+                enrolled_at = IF(status = 'refused', CURRENT_TIMESTAMP, enrolled_at),
+                decided_at  = IF(status = 'refused', NULL, decided_at),
+                status      = IF(status = 'refused', 'pending', status)"
+        );
         $stmt->execute(['user_id' => $userId, 'course_id' => $courseId]);
 
-        return $stmt->rowCount() > 0;
+        // MySQL : 1 = nouvelle ligne, 2 = ligne existante modifiée (demande refusée renvoyée), 0 = inchangée.
+        if ($stmt->rowCount() > 0) {
+            return 'requested';
+        }
+
+        return ($this->fetchEnrollmentStatuses($userId)[$courseId] ?? '') === 'accepted' ? 'accepted' : 'pending';
     }
 
     private function unenroll(int $userId, int $courseId): void
@@ -213,12 +243,17 @@ final class CourseController extends DatabaseController
         $this->db->beginTransaction();
         try {
             $enrollment = $this->db->prepare(
-                'SELECT 1 FROM course_enrollments WHERE user_id = :user_id AND course_id = :course_id LIMIT 1 FOR UPDATE'
+                'SELECT status FROM course_enrollments WHERE user_id = :user_id AND course_id = :course_id LIMIT 1 FOR UPDATE'
             );
             $enrollment->execute(['user_id' => $userId, 'course_id' => $courseId]);
-            if (!$enrollment->fetchColumn()) {
+            $enrollmentStatus = $enrollment->fetchColumn();
+            if ($enrollmentStatus === false) {
                 $this->db->commit();
                 return 'not_enrolled';
+            }
+            if ($enrollmentStatus !== 'accepted') {
+                $this->db->commit();
+                return 'not_accepted';
             }
 
             $existing = $this->db->prepare(
