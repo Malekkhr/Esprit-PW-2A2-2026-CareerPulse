@@ -30,6 +30,42 @@
         </form>
 
         <aside class="cp-panel cp-profile-side">
+            <div class="cp-profile-appearance">
+                <div class="cp-game-avatar cp-frame--<?= e($rewardLoadout['frame_key']) ?>"><img src="<?= e($activeAvatarAsset) ?>" alt="Avatar de <?= e($user->getUsername()) ?>"></div>
+                <div><strong><?= e($user->getUsername()) ?></strong><small>Apparence du profil</small><a href="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">Personnaliser dans la boutique →</a></div>
+            </div>
+            <section class="cp-profile-badges" id="mes-badges" aria-labelledby="cp-profile-badges-title">
+                <div class="cp-side-head"><h2 id="cp-profile-badges-title">Mes badges</h2><span class="cp-status-label"><?= count($ownedRewardBadges) ?></span></div>
+                <?php if (empty($ownedRewardBadges)): ?>
+                    <p class="cp-muted">Tes badges débloqués apparaîtront ici.</p>
+                <?php else: ?>
+                    <div class="cp-profile-badge-list">
+                        <?php foreach ($ownedRewardBadges as $ownedBadge): ?>
+                            <?php if ($ownedBadge['key'] === 'secret_shop_pass' && $activeShopPass === null): ?>
+                                <form class="cp-profile-badge cp-profile-badge--token" method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>" data-cp-token-activation title="<?= e($ownedBadge['description']) ?>">
+                                    <?= csrf_input() ?><input type="hidden" name="action" value="shop_pass_activate"><input type="hidden" name="pass_id" value="<?= (int) ($pendingShopPass['id'] ?? 0) ?>">
+                                    <button class="cp-profile-token__trigger" type="submit" aria-label="Toucher le jeton mythique pour activer la boutique gratuite">
+                                        <img class="cp-profile-token__art" src="app/Views/assets/front/img/shop/free-shop-token.png" alt="">
+                                        <span><strong><?= e($ownedBadge['name']) ?></strong><small>La boutique devient gratuite pendant 7 jours.</small></span>
+                                        <span class="cp-profile-token__hint">Toucher pour activer ✨</span>
+                                    </button>
+                                </form>
+                            <?php else: ?>
+                                <div class="cp-profile-badge" title="<?= e($ownedBadge['description']) ?>">
+                                    <img src="app/Views/assets/front/img/badges/<?= e($ownedBadge['icon']) ?>" alt="">
+                                    <span><strong><?= e($ownedBadge['name']) ?></strong><small class="cp-rarity cp-rarity--<?= e($ownedBadge['rarity']) ?>"><?= e(\CareerPulse\RewardsCatalog::RARITIES[$ownedBadge['rarity']]['label']) ?></small></span>
+                                </div>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </section>
+            <?php if ($pendingShopPass === null && $activeShopPass !== null): ?>
+                <div class="cp-profile-token cp-profile-token--active">
+                    <img class="cp-profile-token__art" src="app/Views/assets/front/img/shop/free-shop-token.png" alt="">
+                    <span><strong>Pass boutique activé</strong><small>La boutique est gratuite · <?= max(1, (int) ceil((int) $activeShopPass['seconds_left'] / 86400)) ?> jour(s) restant(s).</small></span>
+                </div>
+            <?php endif; ?>
             <div class="cp-side-head">
                 <h2>Mes formations inscrites</h2>
                 <span class="cp-status-label"><?= count($enrolledCourses) ?></span>

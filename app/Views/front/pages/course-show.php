@@ -71,6 +71,15 @@ $isLoggedIn = !empty($_SESSION['user_id']);
                             <input type="hidden" name="action" value="unenroll">
                             <button type="submit" class="cp-btn cp-btn--outline cp-btn--block">Annuler mon inscription</button>
                         </form>
+                    <?php elseif (($enrollmentStatus ?? null) === 'pending'): ?>
+                        <form method="post" action="<?= e(route('course', ['id' => $course->getId()])) ?>">
+                            <?= csrf_input() ?>
+                            <input type="hidden" name="course_id" value="<?= (int) $course->getId() ?>">
+                            <p><span class="cp-type-tag"><i class="bi bi-hourglass-split" aria-hidden="true"></i>&nbsp;Demande envoyée · en attente de validation</span></p>
+                            <p class="cp-muted cp-small">Un administrateur doit accepter votre inscription avant que vous puissiez suivre la formation.</p>
+                            <input type="hidden" name="action" value="unenroll">
+                            <button type="submit" class="cp-btn cp-btn--outline cp-btn--block">Annuler ma demande</button>
+                        </form>
                     <?php elseif (!empty($gate['needsQuiz'])): ?>
                         <p class="cp-lock-note"><i class="fa fa-lock" aria-hidden="true"></i> Passez d’abord le quiz de niveau pour débloquer les formations qui vous correspondent.</p>
                         <a href="<?= e(route('quiz')) ?>" class="cp-btn cp-btn--primary cp-btn--block">Passer le quiz</a>
@@ -87,7 +96,12 @@ $isLoggedIn = !empty($_SESSION['user_id']);
                             <?= csrf_input() ?>
                             <input type="hidden" name="course_id" value="<?= (int) $course->getId() ?>">
                             <input type="hidden" name="action" value="enroll">
-                            <button type="submit" class="cp-btn cp-btn--primary cp-btn--block">S’inscrire à cette formation</button>
+                            <?php if (($enrollmentStatus ?? null) === 'refused'): ?>
+                                <p class="cp-lock-note"><i class="bi bi-x-circle" aria-hidden="true"></i> Votre dernière demande d’inscription a été refusée par l’administrateur. Vous pouvez refaire une demande.</p>
+                            <?php else: ?>
+                                <p class="cp-muted cp-small">Votre inscription sera validée par un administrateur.</p>
+                            <?php endif; ?>
+                            <button type="submit" class="cp-btn cp-btn--primary cp-btn--block"><?= ($enrollmentStatus ?? null) === 'refused' ? 'Refaire une demande d’inscription' : 'S’inscrire à cette formation' ?></button>
                         </form>
                     <?php endif; ?>
                 </div>

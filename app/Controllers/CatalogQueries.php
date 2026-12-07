@@ -61,13 +61,26 @@ trait CatalogQueries
         return $row ? CourseModel::fromArray($row) : null;
     }
 
-    /** @return int[] identifiants des formations auxquelles l'utilisateur est inscrit */
+    /** @return int[] identifiants des formations où l'inscription de l'utilisateur est ACCEPTÉE par l'admin */
     private function fetchEnrolledIds(int $userId): array
     {
-        $stmt = $this->db->prepare('SELECT course_id FROM course_enrollments WHERE user_id = :user_id');
+        $stmt = $this->db->prepare("SELECT course_id FROM course_enrollments WHERE user_id = :user_id AND status = 'accepted'");
         $stmt->execute(['user_id' => $userId]);
 
         return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    /** @return array<int, string> état de chaque demande d'inscription : id formation => pending|accepted|refused */
+    private function fetchEnrollmentStatuses(int $userId): array
+    {
+        $stmt = $this->db->prepare('SELECT course_id, status FROM course_enrollments WHERE user_id = :user_id');
+        $stmt->execute(['user_id' => $userId]);
+        $statuses = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $statuses[(int) $row['course_id']] = (string) $row['status'];
+        }
+
+        return $statuses;
     }
 
     /** @return CourseModel[] */
@@ -77,7 +90,7 @@ trait CatalogQueries
                 FROM course_enrollments ce
                 INNER JOIN courses co ON co.id = ce.course_id
                 LEFT JOIN categories ca ON ca.id = co.category_id
-                WHERE ce.user_id = :user_id
+                WHERE ce.user_id = :user_id AND ce.status = \'accepted\'
                 ORDER BY ce.enrolled_at DESC';
         $stmt = $this->db->prepare($sql);
         $stmt->execute(['user_id' => $userId]);
@@ -95,10 +108,27 @@ trait CatalogQueries
 
     private function fetchRewardPoints(int $userId): int
     {
-        $stmt = $this->db->prepare('SELECT COALESCE(SUM(points_awarded), 0) FROM course_completions WHERE user_id = :user_id');
-        $stmt->execute(['user_id' => $userId]);
+        $stmt = $this->db->prepare(
+            'SELECT
+                COALESCE((SELECT SUM(points_awarded) FROM course_completions WHERE user_id = :earned_user), 0)
+                + COALESCE((SELECT SUM(delta_points) FROM reward_point_adjustments WHERE user_id = :adjusted_user), 0)
+                - COALESCE((SELECT SUM(points_spent) FROM reward_shop_purchases WHERE user_id = :spent_user), 0)'
+        );
+        $stmt->execute(['earned_user' => $userId, 'adjusted_user' => $userId, 'spent_user' => $userId]);
 
-        return (int) $stmt->fetchColumn();
+        return max(0, (int) $stmt->fetchColumn());
+    }
+
+    /** Total de progression gagné (sert aux niveaux, qui ne baissent pas lors d'un achat boutique). */
+    private function fetchRewardLifetimePoints(int $userId): int
+    {
+        $stmt = $this->db->prepare(
+            'SELECT COALESCE((SELECT SUM(points_awarded) FROM course_completions WHERE user_id = :earned_user), 0)
+                    + COALESCE((SELECT SUM(delta_points) FROM reward_point_adjustments WHERE user_id = :adjusted_user), 0)'
+        );
+        $stmt->execute(['earned_user' => $userId, 'adjusted_user' => $userId]);
+
+        return max(0, (int) $stmt->fetchColumn());
     }
 
     /** @return string[] clés des badges débloqués */
@@ -110,19 +140,44 @@ trait CatalogQueries
         return array_map('strval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
     }
 
-    /** Synchronise les badges selon le nombre de formations terminées. */
-    private function synchronizeRewardBadges(int $userId): void
+    /** Dernière demande de validation par formation, pour afficher son état au membre. */
+    private function fetchCompletionSubmissionStatuses(int $userId): array
     {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM course_completions WHERE user_id = :user_id');
+        $stmt = $this->db->prepare(
+            'SELECT course_id, status, review_note, submitted_at
+             FROM course_completion_submissions
+             WHERE user_id = :user_id
+             ORDER BY submitted_at DESC, id DESC'
+        );
         $stmt->execute(['user_id' => $userId]);
-        $completedCount = (int) $stmt->fetchColumn();
-        $insert = $this->db->prepare('INSERT IGNORE INTO user_badges (user_id, badge_key) VALUES (:user_id, :badge_key)');
-
-        foreach (RewardsCatalog::BADGES as $badge) {
-            if ($completedCount >= $badge['required']) {
-                $insert->execute(['user_id' => $userId, 'badge_key' => $badge['key']]);
+        $statuses = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $courseId = (int) $row['course_id'];
+            if (!isset($statuses[$courseId])) {
+                $statuses[$courseId] = $row;
             }
         }
+
+        return $statuses;
+    }
+
+    /** @return string[] clés des cosmétiques déjà achetés */
+    private function fetchPurchasedShopItemKeys(int $userId): array
+    {
+        $stmt = $this->db->prepare('SELECT item_key FROM reward_shop_purchases WHERE user_id = :user_id');
+        $stmt->execute(['user_id' => $userId]);
+
+        return array_map('strval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    /** Apparence active du membre. */
+    private function fetchRewardLoadout(int $userId): array
+    {
+        $stmt = $this->db->prepare('SELECT avatar_key, frame_key FROM user_reward_loadouts WHERE user_id = :user_id LIMIT 1');
+        $stmt->execute(['user_id' => $userId]);
+        $loadout = $stmt->fetch();
+
+        return $loadout ?: ['avatar_key' => 'avatar-default', 'frame_key' => 'frame-none'];
     }
 
     /** @return array<int, array<string, mixed>> */

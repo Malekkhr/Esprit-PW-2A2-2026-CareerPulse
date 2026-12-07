@@ -1,5 +1,6 @@
 -- CareerPulse : Module Gestion des Formations, Catégories & Comptes Utilisateurs
 -- Importer via phpMyAdmin > Importer (même base de données `formation`)
+-- Réimportable : les tables sont créées sans suppression et les données de démo sont protégées contre les doublons.
 CREATE DATABASE IF NOT EXISTS formation CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE formation;
 
@@ -62,10 +63,26 @@ CREATE TABLE IF NOT EXISTS course_enrollments (
     user_id     INT UNSIGNED NOT NULL,
     course_id   INT UNSIGNED NOT NULL,
     enrolled_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status      ENUM('pending','accepted','refused') NOT NULL DEFAULT 'pending', -- demande validée par l'admin
+    decided_at  DATETIME NULL,
     UNIQUE KEY uq_user_course (user_id, course_id),
     CONSTRAINT fk_enroll_user   FOREIGN KEY (user_id)   REFERENCES users(id)   ON DELETE CASCADE,
     CONSTRAINT fk_enroll_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Base déjà existante : ajoute le statut de la demande. Les inscriptions déjà présentes restent « acceptées ».
+SET @has_status := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'course_enrollments' AND COLUMN_NAME = 'status');
+SET @sql := IF(@has_status = 0, 'ALTER TABLE course_enrollments ADD COLUMN status ENUM(''pending'',''accepted'',''refused'') NOT NULL DEFAULT ''accepted'' AFTER enrolled_at', 'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+SET @has_decided := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'course_enrollments' AND COLUMN_NAME = 'decided_at');
+SET @sql := IF(@has_decided = 0, 'ALTER TABLE course_enrollments ADD COLUMN decided_at DATETIME NULL AFTER status', 'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+-- Les nouvelles demandes démarrent « en attente » (sans toucher aux lignes existantes).
+ALTER TABLE course_enrollments MODIFY status ENUM('pending','accepted','refused') NOT NULL DEFAULT 'pending';
 
 -- ---------- Données initiales : Catégories ----------
 INSERT IGNORE INTO categories (id, name, description) VALUES
@@ -206,41 +223,134 @@ CREATE TABLE IF NOT EXISTS reward_redemptions (
     CONSTRAINT fk_redemption_admin FOREIGN KEY (redeemed_by) REFERENCES users(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-
--- ---------- Candidatures des étudiants aux offres ----------
--- Une seule candidature par étudiant et par offre (UNIQUE user_id + offer_id).
--- offer_id en RESTRICT : une offre qui a reçu des candidatures ne peut pas être supprimée (la clôturer à la place).
-CREATE TABLE IF NOT EXISTS applications (
-    id               INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    user_id          INT UNSIGNED NOT NULL,
-    offer_id         INT UNSIGNED NOT NULL,
-    cover_letter     TEXT NOT NULL,
-    cv_file          VARCHAR(80) NULL,                 -- nom du fichier stocké dans storage/applications (hors dossier public)
-    cv_original_name VARCHAR(160) NULL,                -- nom d’origine, affiché au téléchargement
-    status           ENUM('Envoyée','En étude','Entretien','Acceptée','Refusée','Retirée') NOT NULL DEFAULT 'Envoyée',
-    created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_application_user_offer (user_id, offer_id),
-    KEY idx_application_status (status),
-    KEY idx_application_offer (offer_id),
-    CONSTRAINT fk_application_user  FOREIGN KEY (user_id)  REFERENCES users(id)  ON DELETE CASCADE,
-    CONSTRAINT fk_application_offer FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE RESTRICT
+-- Preuves envoyées par les étudiants : les 100 points ne sont accordés qu'après revue admin.
+CREATE TABLE IF NOT EXISTS course_completion_submissions (
+    id           INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id      INT UNSIGNED NOT NULL,
+    course_id    INT UNSIGNED NOT NULL,
+    original_name VARCHAR(180) NOT NULL,
+    mime_type    VARCHAR(100) NOT NULL,
+    proof_size   INT UNSIGNED NOT NULL,
+    proof_data   MEDIUMBLOB NOT NULL,
+    status       ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+    review_note  VARCHAR(250) NULL,
+    submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reviewed_at  TIMESTAMP NULL DEFAULT NULL,
+    reviewed_by  INT UNSIGNED NULL,
+    KEY idx_submission_status (status, submitted_at),
+    KEY idx_submission_user_course (user_id, course_id),
+    CONSTRAINT fk_submission_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_submission_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+    CONSTRAINT fk_submission_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- ---------- Suivi de carrière : chronologie d’une candidature ----------
--- kind = status (changement de statut), interview (entretien planifié = rappel), note (commentaire / note perso).
-CREATE TABLE IF NOT EXISTS application_events (
-    id             INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    application_id INT UNSIGNED NOT NULL,
-    kind           ENUM('status','interview','note') NOT NULL,
-    title          VARCHAR(160) NOT NULL,
-    details        TEXT NULL,
-    event_at       DATETIME NULL,                      -- date de l’entretien (kind = interview)
-    author_id      INT UNSIGNED NULL,
-    author_role    ENUM('user','admin') NOT NULL DEFAULT 'user',
-    created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    KEY idx_event_application (application_id, created_at),
-    KEY idx_event_interview (kind, event_at),
-    CONSTRAINT fk_event_application FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE,
-    CONSTRAINT fk_event_author      FOREIGN KEY (author_id)      REFERENCES users(id)        ON DELETE SET NULL
+CREATE TABLE IF NOT EXISTS reward_admin_badge_awards (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT UNSIGNED NOT NULL,
+    badge_key  VARCHAR(40) NOT NULL,
+    admin_id   INT UNSIGNED NOT NULL,
+    reason     VARCHAR(250) NOT NULL,
+    awarded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_badge_award_user (user_id, awarded_at),
+    CONSTRAINT fk_badge_award_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_badge_award_admin FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Une même attribution peut être retirée puis refaite : conserver chaque événement d'audit.
+SET @has_unique_badge_award := (
+    SELECT COUNT(*) FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'reward_admin_badge_awards'
+      AND INDEX_NAME = 'uq_admin_badge_award'
+      AND NON_UNIQUE = 0
+);
+SET @sql := IF(
+    @has_unique_badge_award > 0,
+    'ALTER TABLE reward_admin_badge_awards DROP INDEX uq_admin_badge_award, ADD INDEX idx_badge_award_user_key (user_id, badge_key)',
+    'SELECT 1'
+);
+PREPARE badge_award_history_stmt FROM @sql;
+EXECUTE badge_award_history_stmt;
+DEALLOCATE PREPARE badge_award_history_stmt;
+
+CREATE TABLE IF NOT EXISTS reward_point_adjustments (
+    id           INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id      INT UNSIGNED NOT NULL,
+    admin_id     INT UNSIGNED NOT NULL,
+    delta_points INT NOT NULL,
+    reason       VARCHAR(250) NOT NULL,
+    created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_point_adjustment_user (user_id, created_at),
+    CONSTRAINT fk_point_adjustment_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_point_adjustment_admin FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Articles cosmétiques : le solde reste calculé depuis les gains, achats et ajustements audités.
+CREATE TABLE IF NOT EXISTS reward_shop_purchases (
+    id           INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id      INT UNSIGNED NOT NULL,
+    item_key     VARCHAR(48) NOT NULL,
+    points_spent SMALLINT UNSIGNED NOT NULL,
+    acquired_via_pass TINYINT(1) NOT NULL DEFAULT 0,
+    purchased_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_reward_shop_item (user_id, item_key),
+    CONSTRAINT fk_reward_shop_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Identifie les articles obtenus gratuitement grâce au Pass, y compris sur une base existante.
+SET @has_pass_purchase_marker := (
+    SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'reward_shop_purchases'
+      AND COLUMN_NAME = 'acquired_via_pass'
+);
+SET @sql := IF(
+    @has_pass_purchase_marker = 0,
+    'ALTER TABLE reward_shop_purchases ADD COLUMN acquired_via_pass TINYINT(1) NOT NULL DEFAULT 0 AFTER points_spent',
+    'SELECT 1'
+);
+PREPARE reward_shop_pass_purchase_stmt FROM @sql;
+EXECUTE reward_shop_pass_purchase_stmt;
+DEALLOCATE PREPARE reward_shop_pass_purchase_stmt;
+
+CREATE TABLE IF NOT EXISTS user_reward_loadouts (
+    user_id    INT UNSIGNED NOT NULL PRIMARY KEY,
+    avatar_key VARCHAR(48) NOT NULL DEFAULT 'avatar-default',
+    frame_key  VARCHAR(48) NOT NULL DEFAULT 'frame-none',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_reward_loadout_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Pass boutique légendaire : chaque fin validée ne peut en attribuer qu'un seul.
+CREATE TABLE IF NOT EXISTS reward_shop_passes (
+    id                  INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id             INT UNSIGNED NOT NULL,
+    source_submission_id INT UNSIGNED NULL,
+    granted_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at          DATETIME NOT NULL,
+    celebrated_at       DATETIME NULL DEFAULT NULL,
+    UNIQUE KEY uq_reward_shop_pass_submission (source_submission_id),
+    KEY idx_reward_shop_pass_user_expiry (user_id, expires_at),
+    KEY idx_reward_shop_pass_reveal (user_id, celebrated_at, id),
+    CONSTRAINT fk_reward_shop_pass_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- La source de formation est conservée comme référence, mais sans FK pour
+-- rester compatible avec les bases existantes et les passes manuels.
+SET @has_pass_submission_fk := (
+    SELECT COUNT(*)
+    FROM information_schema.REFERENTIAL_CONSTRAINTS
+    WHERE CONSTRAINT_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'reward_shop_passes'
+      AND CONSTRAINT_NAME = 'fk_reward_shop_pass_submission'
+);
+SET @sql := IF(
+    @has_pass_submission_fk > 0,
+    'ALTER TABLE reward_shop_passes DROP FOREIGN KEY fk_reward_shop_pass_submission',
+    'SELECT 1'
+);
+PREPARE reward_shop_pass_fk_stmt FROM @sql;
+EXECUTE reward_shop_pass_fk_stmt;
+DEALLOCATE PREPARE reward_shop_pass_fk_stmt;
+
+ALTER TABLE reward_shop_passes
+    MODIFY COLUMN source_submission_id INT UNSIGNED NULL;
