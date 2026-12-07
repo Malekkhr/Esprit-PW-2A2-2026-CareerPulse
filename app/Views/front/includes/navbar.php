@@ -17,9 +17,6 @@ $isAdmin = $isLoggedIn && ($_SESSION['role'] ?? '') === 'admin';
             <a href="<?= e(route('offers')) ?>" class="cp-nav-link <?= $currentPage === 'offers' ? 'active' : '' ?>">Offres &amp; Stages</a>
             <?php if ($isLoggedIn): ?>
                 <a href="<?= e(route('dashboard')) ?>" class="cp-nav-link <?= $currentPage === 'dashboard' ? 'active' : '' ?>">Mon espace</a>
-                <?php if (!$isAdmin): ?>
-                    <a href="<?= e(route('applications')) ?>" class="cp-nav-link <?= $currentPage === 'applications' ? 'active' : '' ?>">Mes candidatures</a>
-                <?php endif; ?>
                 <a href="<?= e(route('profile')) ?>" class="cp-nav-link <?= $currentPage === 'profile' ? 'active' : '' ?>">Mon profil</a>
                 <?php if ($isAdmin): ?>
                     <a href="<?= e(route('admin')) ?>" class="cp-nav-link">Back-office</a>

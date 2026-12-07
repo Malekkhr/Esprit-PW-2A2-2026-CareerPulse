@@ -2,7 +2,6 @@
 declare(strict_types=1);
 
 use CareerPulse\Controllers\Admin;
-use CareerPulse\Controllers\ApplicationController;
 use CareerPulse\Controllers\AuthController;
 use CareerPulse\Controllers\CourseController;
 use CareerPulse\Controllers\HomeController;
@@ -33,14 +32,6 @@ return [
     'quiz'         => [QuizController::class, 'index'], // quiz de placement obligatoire après l’inscription
     'quiz/result'  => [QuizController::class, 'result'],
 
-    // Candidatures et suivi de carrière (étudiant ; écritures en POST + CSRF)
-    'applications'          => [ApplicationController::class, 'index'],
-    'applications/show'     => [ApplicationController::class, 'show'],
-    'applications/apply'    => [ApplicationController::class, 'apply'],
-    'applications/withdraw' => [ApplicationController::class, 'withdraw'],
-    'applications/event'    => [ApplicationController::class, 'event'],
-    'applications/cv'       => [ApplicationController::class, 'cv'], // propriétaire ou admin
-
     // ---------------- BACKOFFICE (rôle admin uniquement : requireRole('admin')) ----------------
     'admin'             => [Admin\DashboardController::class, 'index'],
     'admin/dashboard'   => [Admin\DashboardController::class, 'index'],
@@ -49,13 +40,8 @@ return [
     'admin/offer-types' => [Admin\OfferTypeController::class, 'index'],
     'admin/categories'  => [Admin\CategoryController::class, 'index'],
     'admin/rewards'     => [Admin\RewardController::class, 'index'],
-
-    // Candidatures : liste, fiche, statut, entretiens / commentaires, suppression
-    'admin/applications'        => [Admin\ApplicationController::class, 'index'],
-    'admin/applications/show'   => [Admin\ApplicationController::class, 'show'],
-    'admin/applications/status' => [Admin\ApplicationController::class, 'status'],
-    'admin/applications/event'  => [Admin\ApplicationController::class, 'event'],
-    'admin/applications/delete' => [Admin\ApplicationController::class, 'delete'],
+    'admin/gamification' => [Admin\GamificationController::class, 'index'],
+    'admin/gamification/evidence' => [Admin\GamificationController::class, 'evidence'],
 
     // CRUD utilisateurs + rôles (écritures : POST + CSRF uniquement)
     'admin/users'        => [Admin\UserController::class, 'index'],

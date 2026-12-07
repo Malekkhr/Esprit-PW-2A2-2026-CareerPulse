@@ -17,6 +17,7 @@ final class CourseModel
     private string $duration = '';
     private string $level = '';
     private string $image = 'course-1.png';
+    private string $logo = '';
     private string $skills = '';
     private string $description = '';
     private string $status = 'Publiée';
@@ -60,6 +61,17 @@ final class CourseModel
     public function getImage(): string
     {
         return $this->image;
+    }
+
+    public function getLogo(): string
+    {
+        return $this->logo;
+    }
+
+    /** URL de l'image affichée au public : le logo téléversé, sinon l'illustration par défaut. */
+    public function getImageUrl(): string
+    {
+        return $this->logo !== '' ? $this->logo : 'app/Views/assets/front/img/' . $this->image;
     }
 
     public function getSkills(): string
@@ -122,6 +134,11 @@ final class CourseModel
         $this->image = $image;
     }
 
+    public function setLogo(string $logo): void
+    {
+        $this->logo = $logo;
+    }
+
     public function setSkills(string $skills): void
     {
         $this->skills = $skills;
@@ -158,6 +175,7 @@ final class CourseModel
         $model->setDuration((string) ($row['duration'] ?? ''));
         $model->setLevel((string) ($row['level'] ?? ''));
         $model->setImage((string) ($row['image'] ?? 'course-1.png'));
+        $model->setLogo((string) ($row['logo'] ?? ''));
         $model->setSkills((string) ($row['skills'] ?? ''));
         $model->setDescription((string) ($row['description'] ?? ''));
         $model->setStatus((string) ($row['status'] ?? 'Publiée'));
