@@ -46,11 +46,17 @@
                                     <span class="cp-game-badge-icon"><img src="app/Views/assets/front/img/badges/<?= e($badge['icon']) ?>" alt="" aria-hidden="true"></span>
                                     <span><strong><?= e($badge['name']) ?></strong><small><?= e($badge['description']) ?></small><em class="cp-rarity cp-rarity--<?= e($badge['rarity']) ?>"><?= e(\CareerPulse\RewardsCatalog::RARITIES[$badge['rarity']]['label']) ?></em></span>
                                     <?php if ($badge['unlocked']): ?>
-                                        <small class="cp-game-badge-state"><?= !empty($badge['secret']) ? 'Débloqué · boutique gratuite pendant 7 jours' : 'Badge attribué' ?></small>
+                                        <small class="cp-game-badge-state"><?= !empty($badge['secret']) ? 'Jeton obtenu · active-le dans la boutique' : 'Badge attribué' ?></small>
                                     <?php elseif (!empty($badge['secret'])): ?>
-                                        <small class="cp-game-badge-state">Badge secret mythique · 1 chance sur 137 500 après validation</small>
+                                        <small class="cp-game-badge-state">Un secret mythique se cache dans ton parcours.</small>
                                     <?php else: ?>
                                         <small class="cp-game-badge-state">Attribué par l’admin après vérification</small>
+                                    <?php endif; ?>
+                                    <?php if (!empty($badge['secret']) && !empty($badge['unlocked']) && $pendingShopPass !== null): ?>
+                                        <form class="cp-game-badge-action" method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">
+                                            <?= csrf_input() ?><input type="hidden" name="action" value="shop_pass_activate"><input type="hidden" name="pass_id" value="<?= (int) $pendingShopPass['id'] ?>">
+                                            <button class="cp-btn cp-btn--primary cp-btn--sm" type="submit">Activer</button>
+                                        </form>
                                     <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
@@ -74,7 +80,7 @@
                 </div>
                 <?php else: ?>
                     <div class="cp-shop-heading">
-                        <div><p class="cp-eyebrow">PERSONNALISE TON PROFIL</p><h3>La boutique CareerPulse</h3><p class="cp-muted">Échange tes points contre des avatars et des cadres. Les articles achetés restent à toi.</p></div>
+                        <div><p class="cp-eyebrow">PERSONNALISE TON PROFIL</p><h3>La boutique CareerPulse</h3><p class="cp-muted">Échange tes points contre des avatars et des cadres. Un retrait de points peut annuler les achats payés les plus récents.</p></div>
                         <div class="cp-shop-balance"><strong><?= (int) $rewardPoints ?></strong><span>points disponibles</span></div>
                     </div>
                     <?php if ($activeShopPass !== null): ?>
@@ -83,10 +89,20 @@
                             <div><span class="cp-shop-pass__eyebrow">PASS BOUTIQUE LÉGENDAIRE</span><strong>Toute la boutique est gratuite</strong><p>Actif jusqu’au <?= e(date('d/m/Y à H:i', strtotime((string) $activeShopPass['expires_at']))) ?>. Les articles débloqués restent à toi.</p></div>
                             <span class="cp-shop-pass__remaining"><?= max(1, (int) ceil((int) $activeShopPass['seconds_left'] / 86400)) ?> j restants</span>
                         </aside>
-                    <?php else: ?>
+                    <?php endif; ?>
+                    <?php if ($pendingShopPass !== null): ?>
+                        <aside class="cp-shop-pass cp-shop-pass--pending">
+                            <img src="app/Views/assets/front/img/shop/free-shop-token.png" alt="Jeton doré du Pass boutique">
+                            <div><span class="cp-shop-pass__eyebrow">JETON DÉBLOQUÉ</span><strong>La boutique gratuite t’attend</strong><p>Active le jeton quand tu le souhaites : les 7 jours commencent au clic.</p></div>
+                            <form class="cp-shop-pass__action" method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">
+                                <?= csrf_input() ?><input type="hidden" name="action" value="shop_pass_activate"><input type="hidden" name="pass_id" value="<?= (int) $pendingShopPass['id'] ?>">
+                                <button class="cp-btn cp-btn--primary cp-btn--sm" type="submit">Activer</button>
+                            </form>
+                        </aside>
+                    <?php elseif ($activeShopPass === null): ?>
                         <aside class="cp-shop-pass cp-shop-pass--teaser">
-                            <img src="app/Views/assets/front/img/shop/free-shop-token.png" alt="">
-                            <div><span class="cp-shop-pass__eyebrow">DROP LÉGENDAIRE</span><strong>Le Pass boutique · 7 jours</strong><p>1 chance sur 137 500 après validation admin d’une formation.</p></div>
+                            <img src="app/Views/assets/front/img/shop/free-shop-token.png" alt="Jeton doré du Pass boutique">
+                            <div><span class="cp-shop-pass__eyebrow">SECRET MYTHIQUE</span><strong>Le Pass boutique · 7 jours</strong><p>Un jeton mystérieux peut transformer ta boutique.</p></div>
                         </aside>
                     <?php endif; ?>
                     <div class="cp-shop-section">
@@ -210,16 +226,18 @@
                 <div class="cp-token-sparkles" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i></div>
                 <p class="cp-token-dialog__eyebrow">INCROYABLE · RÉCOMPENSE ULTRA RARE</p>
                 <h2 id="cp-token-title">Tu as trouvé le Pass boutique !</h2>
-                <p class="cp-token-dialog__lead">Une chance sur 137 500 : tous les avatars et cadres sont gratuits pendant 7 jours.</p>
+                <p class="cp-token-dialog__lead">Un jeton rare ouvre les portes de toute la boutique pendant sept jours.</p>
                 <div class="cp-token-dialog__art"><img src="app/Views/assets/front/img/shop/free-shop-token.png" alt="Jeton doré CareerPulse du Pass boutique"></div>
-                <?php if ((int) $shopPassReveal['seconds_left'] > 0): ?>
+                <?php if (!empty($shopPassReveal['is_pending'])): ?>
+                    <p class="cp-token-dialog__expiry">Ton jeton est dans ton espace. Active-le depuis la boutique quand tu veux : les 7 jours ne commenceront qu’à ce moment-là.</p>
+                <?php elseif ((int) $shopPassReveal['seconds_left'] > 0): ?>
                     <p class="cp-token-dialog__expiry">Ton accès est déjà actif jusqu’au <strong><?= e(date('d/m/Y à H:i', strtotime((string) $shopPassReveal['expires_at']))) ?></strong>. Les articles débloqués restent à toi.</p>
                 <?php else: ?>
-                    <p class="cp-token-dialog__expiry">Ce Pass boutique de 7 jours est maintenant expiré. Tu as tout de même débloqué ce jeton rare !</p>
+                    <p class="cp-token-dialog__expiry">La période gratuite de ce Pass boutique est terminée.</p>
                 <?php endif; ?>
                 <form method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">
                     <?= csrf_input() ?><input type="hidden" name="action" value="shop_pass_revealed"><input type="hidden" name="pass_id" value="<?= (int) $shopPassReveal['id'] ?>">
-                    <button class="cp-btn cp-btn--primary cp-token-dialog__button" type="submit">Découvrir ma boutique gratuite ✨</button>
+                    <button class="cp-btn cp-btn--primary cp-token-dialog__button" type="submit">Voir mon jeton dans la boutique ✨</button>
                 </form>
             </section>
         </div>

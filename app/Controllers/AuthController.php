@@ -733,6 +733,7 @@ final class AuthController extends DatabaseController
 
         $purchasedShopItemKeys = $this->fetchPurchasedShopItemKeys($userId);
         $activeShopPass = RewardShopPassService::findActive($this->db, $userId);
+        $pendingShopPass = RewardShopPassService::findPendingActivation($this->db, $userId);
         $rewardLoadout = $this->fetchRewardLoadout($userId);
         $shopItems = RewardsCatalog::SHOP_ITEMS;
         foreach ($shopItems as &$item) {
@@ -777,6 +778,7 @@ final class AuthController extends DatabaseController
             'completionSubmissionStatuses' => $this->fetchCompletionSubmissionStatuses($userId),
             'shopPassReveal' => RewardShopPassService::findPendingReveal($this->db, $userId),
             'activeShopPass' => $activeShopPass,
+            'pendingShopPass' => $pendingShopPass,
             'shopItems' => $shopItems,
             'purchasedShopItemKeys' => $purchasedShopItemKeys,
             'rewardLoadout' => $rewardLoadout,
@@ -791,6 +793,10 @@ final class AuthController extends DatabaseController
         $itemKey = trim((string) ($_POST['item_key'] ?? ''));
         if ($action === 'shop_pass_revealed') {
             RewardShopPassService::markRevealed($this->db, $userId, (int) ($_POST['pass_id'] ?? 0));
+            return;
+        }
+        if ($action === 'shop_pass_activate') {
+            $this->activateRewardShopPass($userId, (int) ($_POST['pass_id'] ?? 0));
             return;
         }
         $item = null;
@@ -870,6 +876,30 @@ final class AuthController extends DatabaseController
             $saveLook->execute(['user_id' => $userId, 'avatar_key' => $avatarKey, 'frame_key' => $frameKey]);
             $this->db->commit();
             flash('success', 'Ton apparence a été mise à jour.');
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    private function activateRewardShopPass(int $userId, int $passId): void
+    {
+        try {
+            $this->db->beginTransaction();
+            $lockUser = $this->db->prepare('SELECT id FROM users WHERE id = :id FOR UPDATE');
+            $lockUser->execute(['id' => $userId]);
+            if (!$lockUser->fetchColumn()) {
+                throw new \RuntimeException('Compte introuvable.');
+            }
+            if (!RewardShopPassService::activatePending($this->db, $userId, $passId)) {
+                $this->db->rollBack();
+                flash('error', 'Ce jeton a déjà été activé ou n’est plus disponible.');
+                return;
+            }
+            $this->db->commit();
+            flash('success', 'Pass activé : toute la boutique est gratuite pendant 7 jours.');
         } catch (\Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();

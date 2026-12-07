@@ -61,7 +61,7 @@
                 <img src="app/Views/assets/front/img/badges/<?= e($badge['icon']) ?>" alt="Badge <?= e($badge['name']) ?>" width="76" height="76" loading="lazy">
                 <div><strong><?= e($badge['name']) ?></strong><small><?= e($badge['description']) ?></small><em class="adm-rarity adm-rarity--<?= e($badge['rarity']) ?>"><?= e($rarities[$badge['rarity']]['label']) ?></em>
                     <?php if (!empty($badge['secret'])): ?>
-                        <span>Token secret mythique · 1 chance sur 137 500 à la validation d’une preuve</span>
+                        <span>Token secret mythique · pass boutique gratuit pendant 7 jours après activation</span>
                     <?php else: ?>
                         <span>Attribué par l’admin après vérification · repère : <?= (int) ($badge['required'] ?? 0) ?> formation(s)</span>
                     <?php endif; ?>
@@ -117,6 +117,7 @@
                                     <h3>Corriger les points</h3>
                                     <label for="gm-points-<?= (int) $student['id'] ?>">Variation (de −5 000 à +5 000)</label>
                                     <input class="adm-input" id="gm-points-<?= (int) $student['id'] ?>" type="number" name="points_delta" min="-5000" max="5000" step="1" placeholder="Ex. 100 ou -25" required>
+                                    <small>Un retrait annule les achats payés les plus récents jusqu’à couvrir le montant (le dernier peut le dépasser). Les articles gratuits restent acquis.</small>
                                     <label for="gm-points-reason-<?= (int) $student['id'] ?>">Motif obligatoire</label>
                                     <input class="adm-input" id="gm-points-reason-<?= (int) $student['id'] ?>" type="text" name="reason" maxlength="180" placeholder="Ex. bonus challenge" required>
                                     <button class="adm-btn adm-btn--primary" type="submit">Enregistrer les points</button>
