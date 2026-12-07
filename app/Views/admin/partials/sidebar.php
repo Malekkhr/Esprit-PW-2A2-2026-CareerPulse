@@ -18,7 +18,6 @@
                 ['admin/rewards', 'Récompenses & coupons', 'RC'],
                 ['admin/gamification', 'Gamification', 'GM'],
                 ['admin/offers', 'Gestion des offres', 'OF'],
-                ['admin/applications', 'Candidatures & suivi', 'CD'],
                 ['admin/offer-types', 'Types d’offres', 'TO'],
                 ['admin/users', 'Gestion des utilisateurs', 'US'],
             ];

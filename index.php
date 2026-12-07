@@ -6,12 +6,6 @@ declare(strict_types=1);
 if (PHP_SAPI === 'cli-server') {
     $requestPath = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
 
-    // Les CV des candidatures sont servis uniquement par la route authentifiée.
-    if (str_starts_with(str_replace('\\', '/', $requestPath), '/storage/applications/')) {
-        http_response_code(404);
-        exit;
-    }
-
     if ($requestPath !== '/') {
         $relativePath = ltrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $requestPath), DIRECTORY_SEPARATOR);
         $requestedFile = realpath(__DIR__ . DIRECTORY_SEPARATOR . $relativePath);
