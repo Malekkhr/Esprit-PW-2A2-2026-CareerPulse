@@ -19,6 +19,8 @@ final class GamificationController extends AdminController
                 $this->reviewSubmission();
             } elseif ($action === 'award_badge') {
                 $this->awardBadge();
+            } elseif ($action === 'remove_badge') {
+                $this->removeBadge();
             } elseif ($action === 'adjust_points') {
                 $this->adjustPoints();
             } else {
@@ -74,7 +76,11 @@ final class GamificationController extends AdminController
         $badgeRows = $this->db->query(
             'SELECT ub.user_id, ub.badge_key, ub.unlocked_at, award.reason, admin.username AS admin_name
              FROM user_badges ub
-             LEFT JOIN reward_admin_badge_awards award ON award.user_id = ub.user_id AND award.badge_key = ub.badge_key
+             LEFT JOIN reward_admin_badge_awards award ON award.id = (
+                 SELECT MAX(latest.id)
+                 FROM reward_admin_badge_awards latest
+                 WHERE latest.user_id = ub.user_id AND latest.badge_key = ub.badge_key
+             )
              LEFT JOIN users admin ON admin.id = award.admin_id
              ORDER BY ub.unlocked_at DESC'
         )->fetchAll();
@@ -207,7 +213,7 @@ final class GamificationController extends AdminController
                 $status = 'approved';
                 $message = 'Preuve validée : 100 points et badge attribués.';
                 if ($wonShopPass) {
-                    $message .= ' Jackpot : un Pass boutique légendaire de 7 jours a été débloqué !';
+                    $message .= ' Jeton mythique débloqué : l’étudiant pourra l’activer dans son espace.';
                 }
             } else {
                 $status = 'rejected';
@@ -243,7 +249,7 @@ final class GamificationController extends AdminController
         if ($reason === '') {
             $reason = 'Attribution manuelle par l’administration.';
         }
-        if ($userId < 1 || $this->findBadge($badgeKey) === null || mb_strlen($reason) > 250) {
+        if ($userId < 1 || $this->findBadge($badgeKey) === null || mb_strlen($reason) > 180) {
             flash('error', 'Sélectionne un étudiant et un badge valide.');
             return;
         }
@@ -282,14 +288,66 @@ final class GamificationController extends AdminController
             return;
         }
         $audit = $this->db->prepare(
-            'INSERT INTO reward_admin_badge_awards (user_id, badge_key, admin_id, reason) VALUES (:user_id, :badge_key, :admin_id, :reason)'
+            'INSERT IGNORE INTO reward_admin_badge_awards (user_id, badge_key, admin_id, reason) VALUES (:user_id, :badge_key, :admin_id, :reason)'
         );
         $audit->execute([
             'user_id' => $userId,
             'badge_key' => $badgeKey,
             'admin_id' => (int) $_SESSION['user_id'],
-            'reason' => mb_substr($reason, 0, 250),
+            'reason' => mb_substr($reason, 0, 180),
         ]);
+    }
+
+    private function removeBadge(): void
+    {
+        $userId = (int) ($_POST['user_id'] ?? 0);
+        $badgeKey = trim((string) ($_POST['badge_key'] ?? ''));
+        $badge = $this->findBadge($badgeKey);
+        if ($userId < 1 || $badge === null) {
+            flash('error', 'Sélectionne un étudiant et un badge valide à retirer.');
+            return;
+        }
+
+        try {
+            $this->db->beginTransaction();
+            $student = $this->lockStudent($userId);
+            if ($student === null) {
+                $this->db->rollBack();
+                flash('error', 'Étudiant introuvable.');
+                return;
+            }
+
+            $remove = $this->db->prepare(
+                'DELETE FROM user_badges WHERE user_id = :user_id AND badge_key = :badge_key'
+            );
+            $remove->execute(['user_id' => $userId, 'badge_key' => $badgeKey]);
+            if ($remove->rowCount() !== 1) {
+                $this->db->rollBack();
+                flash('error', 'Cet étudiant ne possède plus ce badge.');
+                return;
+            }
+
+            $revokedPassItems = ['count' => 0, 'names' => []];
+            if ($badgeKey === 'secret_shop_pass') {
+                $revokedPassItems = ShopPurchaseRevocationService::revokePassPurchases($this->db, $userId);
+                $revokePass = $this->db->prepare('DELETE FROM reward_shop_passes WHERE user_id = :user_id');
+                $revokePass->execute(['user_id' => $userId]);
+            }
+
+            $this->db->commit();
+            $message = $badgeKey === 'secret_shop_pass'
+                ? 'Badge mythique retiré et Pass boutique révoqué.'
+                : 'Badge retiré du profil de ' . $student['username'] . '.';
+            if ($revokedPassItems['count'] > 0) {
+                $message .= ' Articles gratuits retirés : ' . implode(', ', $revokedPassItems['names']) . '.';
+            }
+            flash('success', $message);
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     private function adjustPoints(): void
@@ -312,9 +370,12 @@ final class GamificationController extends AdminController
             $currentPoints = $this->fetchRewardPoints($userId);
             if ($currentPoints + $delta < 0) {
                 $this->db->rollBack();
-                flash('error', 'La correction ne peut pas faire passer le solde sous zéro.');
+                flash('error', 'Retire moins de points : le solde disponible ne permet pas cette correction.');
                 return;
             }
+            $revokedItems = $delta < 0
+                ? ShopPurchaseRevocationService::revokeForPointRemoval($this->db, $userId, abs($delta))
+                : ['count' => 0, 'names' => [], 'points_spent' => 0];
             $insert = $this->db->prepare(
                 'INSERT INTO reward_point_adjustments (user_id, admin_id, delta_points, reason)
                  VALUES (:user_id, :admin_id, :delta, :reason)'
@@ -332,6 +393,9 @@ final class GamificationController extends AdminController
             $message = sprintf('%+d points enregistrés pour %s.', $delta, $student['username']);
             if ($newCoupons > 0) {
                 $message .= ' ' . $newCoupons . ' nouveau(x) coupon(s) débloqué(s).';
+            }
+            if ($revokedItems['count'] > 0) {
+                $message .= ' Achat(s) payé(s) retiré(s) : ' . implode(', ', $revokedItems['names']) . '.';
             }
             flash('success', $message);
         } catch (\Throwable $e) {

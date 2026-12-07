@@ -17,7 +17,6 @@
         ['Catégories actives', $categoryCount, 'Domaines'],
         ['Inscriptions formations', $enrollmentCount, 'Parcours'],
         ['Comptes utilisateurs', $userCount, $adminCount . ' admin(s)'],
-        ['Candidatures', $applicationCount, $pendingApplicationCount . ' à traiter'],
     ];
     foreach ($metrics as [$label, $value, $tag]):
     ?>
@@ -34,7 +33,7 @@
     <?php endforeach; ?>
 </div>
 
-<div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-4">
+<div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
     <section class="rounded-2xl border border-gray-200 bg-white p-5 xl:col-span-2 dark:border-gray-800 dark:bg-white/[0.03]">
         <div class="mb-5 flex items-center justify-between">
             <div>

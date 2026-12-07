@@ -61,7 +61,7 @@
                 <img src="app/Views/assets/front/img/badges/<?= e($badge['icon']) ?>" alt="Badge <?= e($badge['name']) ?>" width="76" height="76" loading="lazy">
                 <div><strong><?= e($badge['name']) ?></strong><small><?= e($badge['description']) ?></small><em class="adm-rarity adm-rarity--<?= e($badge['rarity']) ?>"><?= e($rarities[$badge['rarity']]['label']) ?></em>
                     <?php if (!empty($badge['secret'])): ?>
-                        <span>Token secret mythique · 1 chance sur 137 500 à la validation d’une preuve</span>
+                        <span>Token secret mythique · pass boutique gratuit pendant 7 jours après activation</span>
                     <?php else: ?>
                         <span>Attribué par l’admin après vérification · repère : <?= (int) ($badge['required'] ?? 0) ?> formation(s)</span>
                     <?php endif; ?>
@@ -117,6 +117,7 @@
                                     <h3>Corriger les points</h3>
                                     <label for="gm-points-<?= (int) $student['id'] ?>">Variation (de −5 000 à +5 000)</label>
                                     <input class="adm-input" id="gm-points-<?= (int) $student['id'] ?>" type="number" name="points_delta" min="-5000" max="5000" step="1" placeholder="Ex. 100 ou -25" required>
+                                    <small>Un retrait annule les achats payés les plus récents jusqu’à couvrir le montant (le dernier peut le dépasser). Les articles gratuits restent acquis.</small>
                                     <label for="gm-points-reason-<?= (int) $student['id'] ?>">Motif obligatoire</label>
                                     <input class="adm-input" id="gm-points-reason-<?= (int) $student['id'] ?>" type="text" name="reason" maxlength="180" placeholder="Ex. bonus challenge" required>
                                     <button class="adm-btn adm-btn--primary" type="submit">Enregistrer les points</button>
@@ -137,6 +138,24 @@
                                     <input class="adm-input" id="gm-badge-reason-<?= (int) $student['id'] ?>" type="text" name="reason" maxlength="180" placeholder="Ex. réussite du défi hebdomadaire">
                                     <button class="adm-btn adm-btn--primary" type="submit">Attribuer le badge</button>
                                 </form>
+                                <?php if (!empty($student['unlocked_badges'])): ?>
+                                    <form method="post" action="<?= e(route('admin/gamification')) ?>" class="gm-action-form">
+                                        <?= csrf_input() ?>
+                                        <input type="hidden" name="gamification_action" value="remove_badge">
+                                        <input type="hidden" name="user_id" value="<?= (int) $student['id'] ?>">
+                                        <h3>Retirer un badge</h3>
+                                        <label for="gm-remove-badge-<?= (int) $student['id'] ?>">Badge à retirer</label>
+                                        <select class="adm-select" id="gm-remove-badge-<?= (int) $student['id'] ?>" name="badge_key" required>
+                                            <option value="">Choisir un badge possédé</option>
+                                            <?php foreach ($student['unlocked_badges'] as $ownedBadge): ?>
+                                                <option value="<?= e($ownedBadge['key']) ?>"><?= e($ownedBadge['name']) ?> · <?= e($rarities[$ownedBadge['rarity']]['label']) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <label class="gm-remove-confirm"><input type="checkbox" required> Je confirme le retrait de ce badge.</label>
+                                        <small>Si tu retires le Secret doré, son Pass boutique actif sera aussi révoqué.</small>
+                                        <button class="adm-btn adm-btn--danger" type="submit">Retirer le badge</button>
+                                    </form>
+                                <?php endif; ?>
                             </div>
                         </details>
                     </td>

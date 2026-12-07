@@ -66,7 +66,33 @@ final class ProfileController extends DatabaseController
             'errors' => $errors,
             'enrolledCourses' => $this->fetchEnrolledCourses($userId),
             'favoriteOffers' => $this->fetchFavoriteOffers($userId),
+            'rewardLoadout' => $this->fetchRewardLoadout($userId),
+            'activeAvatarAsset' => $this->activeRewardAvatar($userId),
+            'pendingShopPass' => RewardShopPassService::findPendingActivation($this->db, $userId),
+            'activeShopPass' => RewardShopPassService::findActive($this->db, $userId),
+            'ownedRewardBadges' => $this->ownedRewardBadges($userId),
         ]);
+    }
+
+    private function ownedRewardBadges(int $userId): array
+    {
+        $keys = $this->fetchRewardBadgeKeys($userId);
+        return array_values(array_filter(
+            \CareerPulse\RewardsCatalog::BADGES,
+            static fn(array $badge): bool => in_array($badge['key'], $keys, true)
+        ));
+    }
+
+    private function activeRewardAvatar(int $userId): string
+    {
+        $loadout = $this->fetchRewardLoadout($userId);
+        foreach (\CareerPulse\RewardsCatalog::SHOP_ITEMS as $item) {
+            if ($item['type'] === 'avatar' && $item['key'] === $loadout['avatar_key']) {
+                return (string) $item['asset'];
+            }
+        }
+
+        return 'app/Views/assets/front/img/shop/avatar-default.svg';
     }
 
     /** @return string[] */

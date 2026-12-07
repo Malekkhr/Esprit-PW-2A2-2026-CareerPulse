@@ -22,6 +22,22 @@ abstract class Controller
      */
     protected function render(string $area, string $view, string $title, string $currentPage, array $data = [], ?string $scriptsView = null): void
     {
+        if ($area === 'front' && !empty($_SESSION['user_id'])) {
+            try {
+                $stmt = \CareerPulse\Database::getConnexion()->prepare('SELECT badge_key FROM user_badges WHERE user_id = :user_id');
+                $stmt->execute(['user_id' => (int) $_SESSION['user_id']]);
+                $earnedKeys = array_fill_keys(array_map('strval', $stmt->fetchAll(\PDO::FETCH_COLUMN)), true);
+                $data['navEarnedBadges'] = array_values(array_filter(
+                    \CareerPulse\RewardsCatalog::BADGES,
+                    static fn(array $badge): bool => isset($earnedKeys[$badge['key']])
+                ));
+            } catch (\PDOException $e) {
+                $data['navEarnedBadges'] = [];
+            }
+        } else {
+            $data['navEarnedBadges'] = [];
+        }
+
         extract($data, EXTR_SKIP);
 
         ob_start();

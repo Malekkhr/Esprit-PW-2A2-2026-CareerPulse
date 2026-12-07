@@ -17,9 +17,6 @@ $isAdmin = $isLoggedIn && ($_SESSION['role'] ?? '') === 'admin';
             <a href="<?= e(route('offers')) ?>" class="cp-nav-link <?= $currentPage === 'offers' ? 'active' : '' ?>">Offres &amp; Stages</a>
             <?php if ($isLoggedIn): ?>
                 <a href="<?= e(route('dashboard')) ?>" class="cp-nav-link <?= $currentPage === 'dashboard' ? 'active' : '' ?>">Mon espace</a>
-                <?php if (!$isAdmin): ?>
-                    <a href="<?= e(route('applications')) ?>" class="cp-nav-link <?= $currentPage === 'applications' ? 'active' : '' ?>">Mes candidatures</a>
-                <?php endif; ?>
                 <a href="<?= e(route('profile')) ?>" class="cp-nav-link <?= $currentPage === 'profile' ? 'active' : '' ?>">Mon profil</a>
                 <?php if ($isAdmin): ?>
                     <a href="<?= e(route('admin')) ?>" class="cp-nav-link">Back-office</a>
@@ -30,7 +27,18 @@ $isAdmin = $isLoggedIn && ($_SESSION['role'] ?? '') === 'admin';
         </div>
         <div class="cp-nav-actions">
             <?php if ($isLoggedIn): ?>
-                <span class="cp-nav-user"><i class="fa fa-user" aria-hidden="true"></i> <?= e($_SESSION['username'] ?? '') ?></span>
+                <span class="cp-nav-user">
+                    <i class="fa fa-user" aria-hidden="true"></i>
+                    <a class="cp-nav-user__name" href="<?= e(route('profile')) ?>"><?= e($_SESSION['username'] ?? '') ?></a>
+                    <?php if (!empty($navEarnedBadges)): ?>
+                        <span class="cp-nav-earned-badges" aria-label="Badges de <?= e($_SESSION['username'] ?? 'l’utilisateur') ?>">
+                            <?php foreach (array_slice($navEarnedBadges, 0, 4) as $navBadge): ?>
+                                <img src="app/Views/assets/front/img/badges/<?= e($navBadge['icon']) ?>" alt="<?= e($navBadge['name']) ?>" title="<?= e($navBadge['name']) ?>">
+                            <?php endforeach; ?>
+                            <?php if (count($navEarnedBadges) > 4): ?><small>+<?= count($navEarnedBadges) - 4 ?></small><?php endif; ?>
+                        </span>
+                    <?php endif; ?>
+                </span>
                 <form method="post" action="<?= e(route('logout')) ?>" class="cp-inline-form"><?= csrf_input() ?><button type="submit" class="cp-btn cp-btn--primary">Déconnexion</button></form>
             <?php else: ?>
                 <a href="<?= e(route('login')) ?>" class="cp-btn cp-btn--primary">Connexion <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
