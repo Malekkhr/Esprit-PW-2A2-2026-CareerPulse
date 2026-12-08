@@ -46,7 +46,7 @@ $byStatus = $stats['by_status'];
                         <?php foreach ($upcoming as $interview): ?>
                             <li>
                                 <i class="fa fa-calendar" aria-hidden="true"></i>
-                                <span><strong><?= e(format_datetime($interview['event_at'])) ?></strong>
+                                <span><strong><?= e(date('d/m/Y H:i', strtotime((string) $interview['event_at']))) ?></strong>
                                     <small><?= e($interview['title']) ?> · <a href="<?= e(route('applications/show', ['id' => $interview['application_id']])) ?>"><?= e($interview['offer_title']) ?> — <?= e($interview['company']) ?></a></small></span>
                             </li>
                         <?php endforeach; ?>
@@ -74,9 +74,9 @@ $byStatus = $stats['by_status'];
                     <article class="cp-panel cp-app-card">
                         <div class="cp-app-card-main">
                             <h2><a href="<?= e(route('applications/show', ['id' => $application->getId()])) ?>"><?= e($application->getOfferTitle()) ?></a></h2>
-                            <p class="cp-muted"><?= e($application->getCompany()) ?> · <?= e($application->getTypeName()) ?> · envoyée le <?= e(format_date($application->getCreatedAt())) ?></p>
+                            <p class="cp-muted"><?= e($application->getCompany()) ?> · <?= e($application->getTypeName()) ?> · envoyée le <?= e(date('d/m/Y', strtotime((string) $application->getCreatedAt()))) ?></p>
                             <?php if ($application->getNextInterviewAt() !== ''): ?>
-                                <p class="cp-app-next"><i class="fa fa-calendar" aria-hidden="true"></i> Entretien le <?= e(format_datetime($application->getNextInterviewAt())) ?></p>
+                                <p class="cp-app-next"><i class="fa fa-calendar" aria-hidden="true"></i> Entretien le <?= e(date('d/m/Y H:i', strtotime((string) $application->getNextInterviewAt()))) ?></p>
                             <?php endif; ?>
                         </div>
                         <div class="cp-app-card-side">

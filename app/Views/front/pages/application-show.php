@@ -12,7 +12,7 @@ $icons = ['status' => 'fa-flag', 'interview' => 'fa-calendar', 'note' => 'fa-pen
             <p class="cp-eyebrow"><?= e($application->getCompany()) ?> · <?= e($application->getTypeName()) ?></p>
             <h1><?= e($application->getOfferTitle()) ?></h1>
             <p><span class="cp-status-chip cp-status-chip--<?= e(ApplicationStatus::tone($application->getStatus())) ?>"><?= e($application->getStatus()) ?></span>
-                <span class="cp-muted">Envoyée le <?= e(format_datetime($application->getCreatedAt())) ?></span></p>
+                <span class="cp-muted">Envoyée le <?= e(date('d/m/Y H:i', strtotime((string) $application->getCreatedAt()))) ?></span></p>
             <p><a class="cp-text-link" href="<?= e(route('offers', ['id' => $application->getOfferId()])) ?>">Revoir l’offre</a></p>
         </header>
 
@@ -27,10 +27,10 @@ $icons = ['status' => 'fa-flag', 'interview' => 'fa-calendar', 'note' => 'fa-pen
                                 <div>
                                     <p class="cp-timeline-title"><?= e($event['title']) ?></p>
                                     <?php if ($event['kind'] === 'interview' && $event['event_at'] !== null): ?>
-                                        <p class="cp-timeline-when"><i class="fa fa-clock-o" aria-hidden="true"></i> <?= e(format_datetime($event['event_at'])) ?><?= strtotime((string) $event['event_at']) >= time() ? ' · à venir' : '' ?></p>
+                                        <p class="cp-timeline-when"><i class="fa fa-clock-o" aria-hidden="true"></i> <?= e(date('d/m/Y H:i', strtotime((string) $event['event_at']))) ?><?= strtotime((string) $event['event_at']) >= time() ? ' · à venir' : '' ?></p>
                                     <?php endif; ?>
                                     <?php if ($event['details'] !== null && $event['details'] !== ''): ?><p class="cp-timeline-text"><?= nl2br(e($event['details'])) ?></p><?php endif; ?>
-                                    <small class="cp-muted"><?= e(format_datetime($event['created_at'])) ?> · <?= $event['author_role'] === 'admin' ? 'Équipe CareerPulse' : 'Vous' ?></small>
+                                    <small class="cp-muted"><?= e(date('d/m/Y H:i', strtotime((string) $event['created_at']))) ?> · <?= $event['author_role'] === 'admin' ? 'Équipe CareerPulse' : 'Vous' ?></small>
                                 </div>
                             </li>
                         <?php endforeach; ?>
