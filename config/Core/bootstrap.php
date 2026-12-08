@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 // NB : session_start() est appelé par app/index.php avec la configuration sécurisée.
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/ApplicationRules.php';
 
 // Chargement automatique des classes MVC et des services communs.
 spl_autoload_register(static function (string $class): void {
