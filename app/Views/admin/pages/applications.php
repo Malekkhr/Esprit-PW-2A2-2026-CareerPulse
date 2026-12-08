@@ -23,7 +23,7 @@ $byStatus = $stats['by_status'];
     <h2>Entretiens à venir</h2>
     <ul class="adm-reminders">
         <?php foreach ($upcoming as $interview): ?>
-            <li><strong><?= e(format_datetime($interview['event_at'])) ?></strong> — <?= e($interview['title']) ?> · <a href="<?= e(route('admin/applications/show', ['id' => $interview['application_id']])) ?>"><?= e($interview['username']) ?> → <?= e($interview['offer_title']) ?> (<?= e($interview['company']) ?>)</a></li>
+            <li><strong><?= e(date('d/m/Y H:i', strtotime((string) $interview['event_at']))) ?></strong> — <?= e($interview['title']) ?> · <a href="<?= e(route('admin/applications/show', ['id' => $interview['application_id']])) ?>"><?= e($interview['username']) ?> → <?= e($interview['offer_title']) ?> (<?= e($interview['company']) ?>)</a></li>
         <?php endforeach; ?>
     </ul>
 </section>
@@ -55,8 +55,8 @@ $byStatus = $stats['by_status'];
                     <td><span class="adm-strong"><?= e($application->getUsername()) ?></span><small><?= e($application->getEmail()) ?></small></td>
                     <td><span class="adm-strong"><?= e($application->getOfferTitle()) ?></span><small><?= e($application->getCompany()) ?> · <?= e($application->getTypeName()) ?></small></td>
                     <td><span class="adm-badge adm-tone-<?= e(ApplicationStatus::tone($application->getStatus())) ?>"><?= e($application->getStatus()) ?></span></td>
-                    <td><?= $application->getNextInterviewAt() !== '' ? e(format_datetime($application->getNextInterviewAt())) : '—' ?></td>
-                    <td><?= e(format_datetime($application->getUpdatedAt())) ?></td>
+                    <td><?= $application->getNextInterviewAt() !== '' ? e(date('d/m/Y H:i', strtotime((string) $application->getNextInterviewAt()))) : '—' ?></td>
+                    <td><?= e(date('d/m/Y H:i', strtotime((string) $application->getUpdatedAt()))) ?></td>
                     <td class="adm-actions">
                         <a class="adm-btn adm-btn--sm" href="<?= e(route('admin/applications/show', ['id' => $application->getId()])) ?>">Traiter</a>
                         <form method="post" action="<?= e(route('admin/applications/delete')) ?>" class="adm-inline" data-confirm="Supprimer définitivement cette candidature et son CV ?">

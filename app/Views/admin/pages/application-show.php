@@ -8,7 +8,7 @@ $kindLabels = ['status' => 'Statut', 'interview' => 'Entretien', 'note' => 'Note
     <div>
         <p class="adm-eyebrow">CANDIDATURE N° <?= (int) $application->getId() ?></p>
         <h1 class="adm-title"><?= e($application->getUsername()) ?> → <?= e($application->getOfferTitle()) ?></h1>
-        <p class="adm-sub"><?= e($application->getCompany()) ?> · <?= e($application->getTypeName()) ?> · envoyée le <?= e(format_datetime($application->getCreatedAt())) ?></p>
+        <p class="adm-sub"><?= e($application->getCompany()) ?> · <?= e($application->getTypeName()) ?> · envoyée le <?= e(date('d/m/Y H:i', strtotime((string) $application->getCreatedAt()))) ?></p>
     </div>
     <div class="adm-actions">
         <a class="adm-btn" href="<?= e(route('admin/applications')) ?>">← Retour à la liste</a>
@@ -24,7 +24,7 @@ $kindLabels = ['status' => 'Statut', 'interview' => 'Entretien', 'note' => 'Note
                 <dt>Statut</dt><dd><span class="adm-badge adm-tone-<?= e(ApplicationStatus::tone($application->getStatus())) ?>"><?= e($application->getStatus()) ?></span></dd>
                 <dt>Étudiant</dt><dd><?= e($application->getUsername()) ?> · <?= e($application->getEmail()) ?></dd>
                 <dt>CV</dt><dd><?php if ($application->hasCv()): ?><a href="<?= e(route('applications/cv', ['id' => $application->getId()])) ?>">Télécharger <?= e($application->getCvOriginalName()) ?></a><?php else: ?>Aucun CV joint<?php endif; ?></dd>
-                <dt>Prochain entretien</dt><dd><?= $application->getNextInterviewAt() !== '' ? e(format_datetime($application->getNextInterviewAt())) : '—' ?></dd>
+                <dt>Prochain entretien</dt><dd><?= $application->getNextInterviewAt() !== '' ? e(date('d/m/Y H:i', strtotime((string) $application->getNextInterviewAt()))) : '—' ?></dd>
             </dl>
             <h3 class="adm-strong" style="margin:18px 0 8px">Lettre de motivation</h3>
             <p class="adm-letter"><?= nl2br(e($application->getCoverLetter())) ?></p>
@@ -37,9 +37,9 @@ $kindLabels = ['status' => 'Statut', 'interview' => 'Entretien', 'note' => 'Note
                     <li>
                         <span class="adm-badge adm-tone-<?= $event['kind'] === 'interview' ? 'info' : ($event['kind'] === 'note' ? 'warn' : 'off') ?>"><?= e($kindLabels[$event['kind']] ?? $event['kind']) ?></span>
                         <strong><?= e($event['title']) ?></strong>
-                        <?php if ($event['kind'] === 'interview' && $event['event_at'] !== null): ?><small>Entretien le <?= e(format_datetime($event['event_at'])) ?></small><?php endif; ?>
+                        <?php if ($event['kind'] === 'interview' && $event['event_at'] !== null): ?><small>Entretien le <?= e(date('d/m/Y H:i', strtotime((string) $event['event_at']))) ?></small><?php endif; ?>
                         <?php if ($event['details'] !== null && $event['details'] !== ''): ?><p><?= nl2br(e($event['details'])) ?></p><?php endif; ?>
-                        <small><?= e(format_datetime($event['created_at'])) ?> · <?= $event['author_role'] === 'admin' ? 'Équipe' : 'Étudiant' ?><?= $event['author_name'] !== null ? ' (' . e($event['author_name']) . ')' : '' ?></small>
+                        <small><?= e(date('d/m/Y H:i', strtotime((string) $event['created_at']))) ?> · <?= $event['author_role'] === 'admin' ? 'Équipe' : 'Étudiant' ?><?= $event['author_name'] !== null ? ' (' . e($event['author_name']) . ')' : '' ?></small>
                     </li>
                 <?php endforeach; ?>
             </ol>
