@@ -1059,9 +1059,10 @@ textarea.cp-input { resize: vertical; }
 .cp-profile-badge strong, .cp-profile-badge small { display: block; }
 .cp-profile-badge strong { color: var(--primary); font-size: .8rem; }
 .cp-profile-badge small { margin-top: 3px; width: fit-content; }
-.cp-nav-earned-badges { display: inline-flex; align-items: center; margin-left: 8px; }
-.cp-nav-earned-badges img { width: 25px; height: 25px; margin-left: -5px; padding: 2px; border: 1px solid #ead9a8; border-radius: 50%; background: #fffaf0; object-fit: contain; }
-.cp-nav-earned-badges small { margin-left: 4px; color: var(--primary); font-size: .7rem; font-weight: 800; }
+.cp-nav-earned-badges { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; margin-left: 3px; padding: 4px 6px; border: 1px solid rgba(209,165,63,.36); border-radius: 999px; background: linear-gradient(135deg,#fffdf7,#fff2d2); box-shadow: 0 3px 10px rgba(124,83,12,.12); vertical-align: middle; }
+.cp-nav-earned-badges img { display: block; width: 27px; height: 27px; margin: 0; padding: 2px; border: 1px solid rgba(189,139,29,.46); border-radius: 50%; background: radial-gradient(circle at 35% 28%,#fff 0,#fff9e8 54%,#f1dfad 100%); object-fit: contain; box-shadow: 0 1px 3px rgba(92,62,10,.15); transition: transform .18s ease, box-shadow .18s ease; }
+.cp-nav-earned-badges img:hover { position: relative; z-index: 1; transform: translateY(-2px) scale(1.08); box-shadow: 0 4px 9px rgba(124,83,12,.2); }
+.cp-nav-earned-badges small { display: grid; min-width: 21px; height: 21px; place-items: center; margin: 0 0 0 1px; padding: 0 5px; border-radius: 999px; background: var(--primary); color: #fff; font-size: .68rem; font-weight: 850; line-height: 1; }
 .cp-nav-user__name { color: inherit; text-decoration: none; }
 .cp-nav-user__name:hover { color: var(--primary); text-decoration: underline; }
 .cp-completion-state { padding: 6px 10px; border-radius: 999px; font-size: .75rem; font-weight: 800; }
@@ -1197,4 +1198,19 @@ textarea.cp-input { resize: vertical; }
 }
 @media (min-width: 1024px) {
     .cp-app-detail-grid { grid-template-columns: 7fr 4fr; align-items: start; }
+}
+
+/* Navigation compacte : profil visible et liens sur une seconde ligne. */
+@media (min-width: 1024px) and (max-width: 1399px) {
+    .cp-nav { flex-wrap: wrap; padding: 0 18px 8px; }
+    .cp-brand { padding: 0 10px; }
+    .cp-brand-name { font-size: 20px; }
+    .cp-nav-menu { display: contents; }
+    .cp-nav-links { order: 3; flex: 1 0 100%; justify-content: center; gap: clamp(10px, 1.6vw, 20px); }
+    .cp-nav-link { padding: 12px 0 5px; font-size: .92rem; }
+    .cp-nav-actions { order: 2; flex-direction: row; align-items: center; margin-left: auto; }
+    .cp-nav-actions .cp-btn { border-radius: 10px; padding: 10px 14px; }
+    .cp-nav-user { gap: 7px; padding: 0 8px; font-size: .9rem; }
+    .cp-nav-earned-badges { gap: 3px; margin-left: 2px; padding: 3px 5px; }
+    .cp-nav-earned-badges img { width: 24px; height: 24px; padding: 2px; }
 }
