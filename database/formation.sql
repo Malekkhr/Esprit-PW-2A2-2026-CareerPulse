@@ -421,6 +421,8 @@ WHERE u.quiz_score IS NOT NULL AND u.level IS NOT NULL
 -- ---------- Candidatures des étudiants aux offres ----------
 -- Une seule candidature par étudiant et par offre (UNIQUE user_id + offer_id).
 -- offer_id en RESTRICT : une offre qui a reçu des candidatures ne peut pas être supprimée (la clôturer à la place).
+-- Module Candidature & suivi de carrière intégré à la base complète.
+-- Aucune migration SQL séparée n'est nécessaire pour une nouvelle installation.
 CREATE TABLE IF NOT EXISTS applications (
     id               INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     user_id          INT UNSIGNED NOT NULL,
