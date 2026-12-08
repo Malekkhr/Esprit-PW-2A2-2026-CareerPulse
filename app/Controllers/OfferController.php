@@ -10,6 +10,7 @@ final class OfferController extends DatabaseController
 {
     use OfferQueries;
     use UserQueries;
+    use ApplicationQueries;
 
     private const WORK_MODES = ['Sur site', 'Hybride', 'Télétravail'];
 
@@ -87,6 +88,7 @@ final class OfferController extends DatabaseController
         $student = $isStudent ? $this->findUserById($userId) : null;
         $matchProfileReady = $student !== null && OfferMatchModel::hasProfileData($student);
         $favoriteIds = $this->fetchFavoriteOfferIds($userId);
+        $applicationsByOffer = $this->fetchApplicationsByOffer($userId);
 
         if ($offerId > 0) {
             $offer = $this->findOffer($offerId, true);
@@ -108,6 +110,7 @@ final class OfferController extends DatabaseController
                 'isStudent' => $isStudent,
                 'isAuthenticated' => $isAuthenticated,
                 'favoriteIds' => $favoriteIds,
+                'applicationsByOffer' => $applicationsByOffer,
                 'favoritesOnly' => $favoritesOnly,
                 'offerMatches' => $student !== null ? [$offerId => OfferMatchModel::calculate($offer, $student)] : [],
                 'matchProfileReady' => $matchProfileReady,
@@ -155,6 +158,7 @@ final class OfferController extends DatabaseController
             'isStudent' => $isStudent,
             'isAuthenticated' => $isAuthenticated,
             'favoriteIds' => $favoriteIds,
+            'applicationsByOffer' => $applicationsByOffer,
             'favoritesOnly' => $favoritesOnly,
             'offerMatches' => $offerMatches,
             'matchProfileReady' => $matchProfileReady,
