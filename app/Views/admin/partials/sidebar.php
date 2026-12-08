@@ -14,6 +14,7 @@
             $adminLinks = [
                 ['admin/dashboard', 'Vue d’ensemble', 'TB'],
                 ['admin/courses', 'Gestion des formations', 'FM'],
+                ['admin/promotions', 'Gestion des promotions', 'PR'],
                 ['admin/categories', 'Gestion des catégories', 'CT'],
                 ['admin/quiz', 'Gestion du quiz', 'QZ'],
                 ['admin/rewards', 'Récompenses & coupons', 'RC'],

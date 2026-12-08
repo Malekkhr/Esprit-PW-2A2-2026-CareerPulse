@@ -56,6 +56,7 @@ $isLoggedIn = !empty($_SESSION['user_id']);
                     <tr><th>Catégorie</th><td><?= e($course->getCategory()) ?></td></tr>
                     <tr><th>Durée</th><td><?= e($course->getDuration()) ?></td></tr>
                     <tr><th>Niveau</th><td><?= e($course->getLevel()) ?></td></tr>
+                    <tr><th>Tarif</th><td><?= number_format($course->getPrice(), 2, ',', ' ') ?> DT</td></tr>
                 </table>
 
                 <div class="cp-mt">
@@ -101,6 +102,8 @@ $isLoggedIn = !empty($_SESSION['user_id']);
                             <?php else: ?>
                                 <p class="cp-muted cp-small">Votre inscription sera validée par un administrateur.</p>
                             <?php endif; ?>
+                            <label class="cp-small" for="promo-code">Code promo (facultatif)</label>
+                            <input id="promo-code" name="promo_code" type="text" maxlength="30" pattern="[A-Za-z0-9_-]{3,30}" autocomplete="off" class="cp-input" placeholder="Ex. CAREER20">
                             <button type="submit" class="cp-btn cp-btn--primary cp-btn--block"><?= ($enrollmentStatus ?? null) === 'refused' ? 'Refaire une demande d’inscription' : 'S’inscrire à cette formation' ?></button>
                         </form>
                     <?php endif; ?>

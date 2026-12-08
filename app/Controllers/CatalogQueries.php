@@ -17,7 +17,7 @@ trait CatalogQueries
     private function courseColumns(): string
     {
         return 'co.id, co.category_id, co.title, COALESCE(ca.name, co.category) AS category,
-                co.duration, co.level, co.image, co.logo, co.skills, co.description, co.status, co.created_at';
+                co.duration, co.level, co.image, co.logo, co.skills, co.description, co.status, co.price, co.created_at';
     }
 
     /** @return CategoryModel[] */

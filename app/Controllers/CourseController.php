@@ -163,9 +163,28 @@ final class CourseController extends DatabaseController
                     redirect_to($returnAction, $returnParams);
                 }
 
-                $result = $this->enroll($userId, $courseId);
+                $promoCode = strtoupper(trim((string) ($_POST['promo_code'] ?? '')));
+                $discount = 0;
+                if ($promoCode !== '') {
+                    $promo = $this->db->prepare(
+                        "SELECT discount_percent FROM promotions
+                         WHERE promo_code = :code AND status = 'active'
+                           AND start_date <= CURDATE() AND end_date >= CURDATE()
+                         LIMIT 1"
+                    );
+                    $promo->execute(['code' => $promoCode]);
+                    $promotion = $promo->fetch(\PDO::FETCH_ASSOC);
+                    if (!$promotion) {
+                        flash('error', 'Code promo invalide, inactif ou expiré. Vérifiez le code et réessayez.');
+                        redirect_to($returnAction, $returnParams);
+                    }
+                    $discount = (int) $promotion['discount_percent'];
+                }
+                $originalPrice = $course->getPrice();
+                $finalPrice = round($originalPrice * (100 - $discount) / 100, 2);
+                $result = $this->enroll($userId, $courseId, $promoCode !== '' ? $promoCode : null, $originalPrice, $finalPrice, $discount);
                 $messages = [
-                    'requested' => ['success', 'Demande d’inscription envoyée ! Un administrateur doit l’accepter avant que vous puissiez suivre la formation.'],
+                    'requested' => ['success', 'Demande envoyée ! Tarif : ' . number_format($originalPrice, 2, ',', ' ') . ' DT · réduction : ' . $discount . ' % · après réduction : ' . number_format($finalPrice, 2, ',', ' ') . ' DT. Un administrateur doit accepter votre inscription.'],
                     'pending' => ['error', 'Votre demande d’inscription est déjà en attente de validation.'],
                     'accepted' => ['error', 'Vous êtes déjà inscrit à cette formation.'],
                 ];
@@ -182,16 +201,28 @@ final class CourseController extends DatabaseController
      *
      * @return string 'requested' | 'pending' | 'accepted'
      */
-    private function enroll(int $userId, int $courseId): string
+    private function enroll(int $userId, int $courseId, ?string $promoCode, float $originalPrice, float $finalPrice, int $discount): string
     {
         $stmt = $this->db->prepare(
-            "INSERT INTO course_enrollments (user_id, course_id, status) VALUES (:user_id, :course_id, 'pending')
+            "INSERT INTO course_enrollments (user_id, course_id, status, promo_code, original_price, final_price, discount_percent)
+             VALUES (:user_id, :course_id, 'pending', :promo_code, :original_price, :final_price, :discount_percent)
              ON DUPLICATE KEY UPDATE
                 enrolled_at = IF(status = 'refused', CURRENT_TIMESTAMP, enrolled_at),
                 decided_at  = IF(status = 'refused', NULL, decided_at),
+                promo_code = IF(status = 'refused', VALUES(promo_code), promo_code),
+                original_price = IF(status = 'refused', VALUES(original_price), original_price),
+                final_price = IF(status = 'refused', VALUES(final_price), final_price),
+                discount_percent = IF(status = 'refused', VALUES(discount_percent), discount_percent),
                 status      = IF(status = 'refused', 'pending', status)"
         );
-        $stmt->execute(['user_id' => $userId, 'course_id' => $courseId]);
+        $stmt->execute([
+            'user_id' => $userId,
+            'course_id' => $courseId,
+            'promo_code' => $promoCode,
+            'original_price' => $originalPrice,
+            'final_price' => $finalPrice,
+            'discount_percent' => $discount,
+        ]);
 
         // MySQL : 1 = nouvelle ligne, 2 = ligne existante modifiée (demande refusée renvoyée), 0 = inchangée.
         if ($stmt->rowCount() > 0) {

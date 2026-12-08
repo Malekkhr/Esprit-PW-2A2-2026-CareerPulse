@@ -16,6 +16,7 @@ use CareerPulse\Controllers\QuizController;
 return [
     // ---------------- FRONTOFFICE ----------------
     // Public
+    'promotions'       => [\CareerPulse\Controllers\PromotionController::class, 'index'],
     'home'             => [HomeController::class, 'index'],
     'courses'          => [CourseController::class, 'index'],
     'course'           => [CourseController::class, 'show'],
@@ -47,6 +48,7 @@ return [
     'admin/courses'     => [Admin\CourseController::class, 'index'],
     'admin/offers'      => [Admin\OfferController::class, 'index'],
     'admin/offer-types' => [Admin\OfferTypeController::class, 'index'],
+    'admin/promotions'  => [Admin\PromotionController::class, 'index'],
     'admin/categories'  => [Admin\CategoryController::class, 'index'],
     'admin/quiz'        => [Admin\QuizController::class, 'index'],
     'admin/rewards'     => [Admin\RewardController::class, 'index'],

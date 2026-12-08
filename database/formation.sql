@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS courses (
     skills      VARCHAR(255) NOT NULL DEFAULT '',
     description TEXT NULL,
     status      ENUM('Publiée','Brouillon') NOT NULL DEFAULT 'Publiée',
+    price       DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_course_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -57,6 +58,13 @@ PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 
+-- Prix des formations, ajouté aussi aux bases déjà créées.
+SET @has_course_price := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'courses' AND COLUMN_NAME = 'price');
+SET @sql := IF(@has_course_price = 0, 'ALTER TABLE courses ADD COLUMN price DECIMAL(10,2) NOT NULL DEFAULT 0.00', 'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
 -- ---------- Inscriptions des Utilisateurs aux Formations ----------
 CREATE TABLE IF NOT EXISTS course_enrollments (
     id          INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -65,6 +73,10 @@ CREATE TABLE IF NOT EXISTS course_enrollments (
     enrolled_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     status      ENUM('pending','accepted','refused') NOT NULL DEFAULT 'pending', -- demande validée par l'admin
     decided_at  DATETIME NULL,
+    promo_code  VARCHAR(30) NULL,
+    original_price DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    final_price DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    discount_percent TINYINT UNSIGNED NOT NULL DEFAULT 0,
     UNIQUE KEY uq_user_course (user_id, course_id),
     CONSTRAINT fk_enroll_user   FOREIGN KEY (user_id)   REFERENCES users(id)   ON DELETE CASCADE,
     CONSTRAINT fk_enroll_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
@@ -81,8 +93,44 @@ SET @sql := IF(@has_decided = 0, 'ALTER TABLE course_enrollments ADD COLUMN deci
 PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
+SET @has_promo_code := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'course_enrollments' AND COLUMN_NAME = 'promo_code');
+SET @sql := IF(@has_promo_code = 0, 'ALTER TABLE course_enrollments ADD COLUMN promo_code VARCHAR(30) NULL', 'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+SET @has_original_price := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'course_enrollments' AND COLUMN_NAME = 'original_price');
+SET @sql := IF(@has_original_price = 0, 'ALTER TABLE course_enrollments ADD COLUMN original_price DECIMAL(10,2) NOT NULL DEFAULT 0.00', 'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+SET @has_final_price := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'course_enrollments' AND COLUMN_NAME = 'final_price');
+SET @sql := IF(@has_final_price = 0, 'ALTER TABLE course_enrollments ADD COLUMN final_price DECIMAL(10,2) NOT NULL DEFAULT 0.00', 'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+SET @has_discount_percent := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'course_enrollments' AND COLUMN_NAME = 'discount_percent');
+SET @sql := IF(@has_discount_percent = 0, 'ALTER TABLE course_enrollments ADD COLUMN discount_percent TINYINT UNSIGNED NOT NULL DEFAULT 0', 'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 -- Les nouvelles demandes démarrent « en attente » (sans toucher aux lignes existantes).
 ALTER TABLE course_enrollments MODIFY status ENUM('pending','accepted','refused') NOT NULL DEFAULT 'pending';
+
+-- ---------- Promotions et codes de réduction ----------
+CREATE TABLE IF NOT EXISTS promotions (
+    id               INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    name             VARCHAR(120) NOT NULL,
+    description      TEXT NULL,
+    promo_code       VARCHAR(30) NOT NULL UNIQUE,
+    discount_percent TINYINT UNSIGNED NOT NULL,
+    start_date       DATE NOT NULL,
+    end_date         DATE NOT NULL,
+    status           ENUM('active','inactive') NOT NULL DEFAULT 'active',
+    created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_promotion_period (start_date, end_date),
+    KEY idx_promotion_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ---------- Données initiales : Catégories ----------
 INSERT IGNORE INTO categories (id, name, description) VALUES
@@ -417,7 +465,7 @@ FROM users u
 WHERE u.quiz_score IS NOT NULL AND u.level IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM quiz_attempts a WHERE a.user_id = u.id);
 
--- ---------- Module Candidature et suivi de carrière (voir aussi migration_candidatures.sql) ----------
+-- ---------- Module Candidature et suivi de carrière ----------
 -- ---------- Candidatures des étudiants aux offres ----------
 -- Une seule candidature par étudiant et par offre (UNIQUE user_id + offer_id).
 -- offer_id en RESTRICT : une offre qui a reçu des candidatures ne peut pas être supprimée (la clôturer à la place).

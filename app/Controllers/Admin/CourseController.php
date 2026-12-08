@@ -44,10 +44,14 @@ final class CourseController extends AdminController
             $skills = trim((string) ($_POST['skills'] ?? ''));
             $description = trim((string) ($_POST['description'] ?? ''));
             $status = (string) ($_POST['status'] ?? 'Publiée');
+            $price = filter_var($_POST['price'] ?? null, FILTER_VALIDATE_FLOAT);
 
             $category = $categoryId > 0 ? $this->findCategory($categoryId) : null;
 
             $errors = $this->validateCourse($title, $category !== null, $duration, $skills, $description);
+            if ($price === false || $price < 0 || $price > 100000) {
+                $errors[] = 'Le prix doit être compris entre 0 et 100 000 DT.';
+            }
             $logoError = $this->validateLogoUpload();
             if ($logoError !== null) {
                 $errors[] = $logoError;
@@ -60,6 +64,7 @@ final class CourseController extends AdminController
                 remember_input([
                     'title' => $title, 'category_id' => $categoryId, 'duration' => $duration, 'level' => $level,
                     'image' => $image, 'skills' => $skills, 'description' => $description, 'status' => $status,
+                    'price' => $price === false ? '' : (string) $price,
                 ]);
                 $editId = (int) ($_POST['course_id'] ?? 0);
                 redirect_to('admin/courses', $action === 'update' && $editId > 0 ? ['edit' => $editId] : []);
@@ -75,6 +80,7 @@ final class CourseController extends AdminController
                 'skills' => $skills,
                 'description' => $description,
                 'status' => in_array($status, self::ALLOWED_STATUS, true) ? $status : 'Publiée',
+                'price' => (float) $price,
                 'logo' => $removeLogo ? '' : ($existingCourse?->getLogo() ?? ''),
             ];
             $newLogo = $this->storeUploadedLogo();
@@ -190,8 +196,8 @@ final class CourseController extends AdminController
     private function createCourse(array $d): void
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO courses (category_id, title, category, duration, level, image, logo, skills, description, status)
-             VALUES (:category_id, :title, :category, :duration, :level, :image, :logo, :skills, :description, :status)'
+            'INSERT INTO courses (category_id, title, category, duration, level, image, logo, skills, description, status, price)
+             VALUES (:category_id, :title, :category, :duration, :level, :image, :logo, :skills, :description, :status, :price)'
         );
         $stmt->execute($d);
     }
@@ -201,7 +207,7 @@ final class CourseController extends AdminController
         $stmt = $this->db->prepare(
             'UPDATE courses
              SET category_id = :category_id, title = :title, category = :category, duration = :duration,
-                 level = :level, image = :image, logo = :logo, skills = :skills, description = :description, status = :status
+                 level = :level, image = :image, logo = :logo, skills = :skills, description = :description, status = :status, price = :price
              WHERE id = :id'
         );
         $stmt->execute($d + ['id' => $id]);

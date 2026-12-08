@@ -6,6 +6,7 @@
     </div>
     <div class="flex flex-wrap gap-2">
         <a href="<?= e(route('admin/categories')) ?>" class="inline-flex items-center rounded-xl border border-gray-200 bg-white px-4 py-3 text-theme-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-white/[0.03] dark:text-gray-200">+ Nouvelle catégorie</a>
+            <a class="admin-quick-link" href="<?= e(route('admin/promotions')) ?>"><span>04</span> Gérer les promotions</a>
         <a href="<?= e(route('admin/courses')) ?>" class="inline-flex items-center rounded-xl bg-brand-600 px-4 py-3 text-theme-sm font-semibold text-white hover:bg-brand-700">+ Nouvelle formation <span class="ml-2">→</span></a>
     </div>
 </div>

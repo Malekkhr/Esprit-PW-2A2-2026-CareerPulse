@@ -9,6 +9,7 @@ $f = [
     'skills'      => old_input('skills', $editingCourse?->getSkills() ?? ''),
     'description' => old_input('description', $editingCourse?->getDescription() ?? ''),
     'status'      => old_input('status', $editingCourse?->getStatus() ?? 'Publiée'),
+    'price'       => old_input('price', (string) ($editingCourse?->getPrice() ?? 0)),
 ];
 $hasLogo = $editingCourse !== null && $editingCourse->getLogo() !== '';
 ?>
@@ -118,6 +119,11 @@ $hasLogo = $editingCourse !== null && $editingCourse->getLogo() !== '';
                         <option value="Brouillon" <?= ($f['status'] === 'Brouillon') ? 'selected' : '' ?>>Brouillon</option>
                     </select>
                 </div>
+            </div>
+
+            <div>
+                <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500" for="price">Prix de la formation (DT) *</label>
+                <input class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-theme-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" id="price" name="price" type="number" min="0" max="100000" step="0.01" value="<?= e((string) $f['price']) ?>" required>
             </div>
 
             <div class="cp-offer-field cp-offer-logo-field">

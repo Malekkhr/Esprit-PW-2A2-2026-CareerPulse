@@ -21,6 +21,7 @@ final class CourseModel
     private string $skills = '';
     private string $description = '';
     private string $status = 'Publiée';
+    private float $price = 0.0;
     private string $createdAt = '';
     private string $enrolledAt = '';
 
@@ -89,6 +90,11 @@ final class CourseModel
         return $this->status;
     }
 
+    public function getPrice(): float
+    {
+        return $this->price;
+    }
+
     public function getCreatedAt(): string
     {
         return $this->createdAt;
@@ -154,6 +160,11 @@ final class CourseModel
         $this->status = $status;
     }
 
+    public function setPrice(float $price): void
+    {
+        $this->price = max(0.0, $price);
+    }
+
     public function setCreatedAt(string $createdAt): void
     {
         $this->createdAt = $createdAt;
@@ -179,6 +190,7 @@ final class CourseModel
         $model->setSkills((string) ($row['skills'] ?? ''));
         $model->setDescription((string) ($row['description'] ?? ''));
         $model->setStatus((string) ($row['status'] ?? 'Publiée'));
+        $model->setPrice((float) ($row['price'] ?? 0));
         $model->setCreatedAt((string) ($row['created_at'] ?? ''));
         $model->setEnrolledAt((string) ($row['enrolled_at'] ?? ''));
 
