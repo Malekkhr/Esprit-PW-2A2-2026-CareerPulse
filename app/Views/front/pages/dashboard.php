@@ -22,7 +22,7 @@
         <?php if ($user->getRole() === 'user'): ?>
             <section class="cp-panel cp-dashboard-gamification" aria-labelledby="cp-reward-title">
                 <div class="cp-game-header">
-                    <div class="cp-game-avatar cp-frame--<?= e($rewardLoadout['frame_key']) ?>">
+                    <div class="cp-game-avatar cp-frame--<?= e($rewardLoadout['frame_style'] ?? $rewardLoadout['frame_key']) ?>">
                         <img src="<?= e($activeAvatarAsset) ?>" alt="Avatar de profil">
                     </div>
                     <img class="cp-game-emblem" src="app/Views/assets/front/img/cp-crown-emblem.svg" alt="Couronne CareerPulse">
@@ -36,10 +36,18 @@
 
                 <nav class="cp-game-tabs" aria-label="Récompenses">
                     <a href="<?= e(route('dashboard', ['tab' => 'progress'])) ?>" class="<?= $activeRewardTab === 'progress' ? 'is-active' : '' ?>" <?= $activeRewardTab === 'progress' ? 'aria-current="page"' : '' ?>>Mon parcours</a>
+                    <a href="<?= e(route('dashboard', ['tab' => 'trophies'])) ?>" class="<?= $activeRewardTab === 'trophies' ? 'is-active' : '' ?>" <?= $activeRewardTab === 'trophies' ? 'aria-current="page"' : '' ?>>🏆 Salle des trophées</a>
                     <a href="<?= e(route('dashboard', ['tab' => 'shop'])) ?>" class="<?= $activeRewardTab === 'shop' ? 'is-active' : '' ?>" <?= $activeRewardTab === 'shop' ? 'aria-current="page"' : '' ?>>Boutique <span><?= (int) $rewardPoints ?> pts</span></a>
                 </nav>
 
                 <?php if ($activeRewardTab === 'progress'): ?>
+                <div class="gx-level-track" aria-label="Les niveaux CareerPulse">
+                    <?php foreach (\CareerPulse\RewardsCatalog::LEVELS as $level): ?>
+                    <div class="gx-level <?= $level['number'] <= $currentRewardLevel['number'] ? 'is-reached' : '' ?> <?= $level['number'] === $currentRewardLevel['number'] ? 'is-current' : '' ?>">
+                        <span><?= $level['number'] <= $currentRewardLevel['number'] ? '✦' : '◇' ?></span><strong><?= e($level['name']) ?></strong><small><?= (int)$level['min'] ?> pts</small>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
                 <div class="cp-game-progress-wrap">
                     <?php if ($nextRewardLevel !== null): ?>
                         <div class="cp-game-progress-label"><span>Prochain niveau : <?= e($nextRewardLevel['name']) ?></span><strong><?= (int) $pointsToNextLevel ?> pts restants</strong></div>
@@ -52,11 +60,12 @@
 
                 <div class="cp-game-lower">
                     <div>
-                        <h3>Mes badges</h3>
+                        <div class="gx-heading"><div><p class="gx-kicker">COLLECTION</p><h3>Mes badges</h3></div><span class="gx-count"><?= count($ownedRewardBadges) ?> / <?= count($rewardBadges) ?> obtenus</span></div>
+                        <div class="gx-filters" data-gx-badges><button type="button" data-filter="all" aria-pressed="true">Tous</button><button type="button" data-filter="owned" aria-pressed="false">Obtenus</button><button type="button" data-filter="locked" aria-pressed="false">À débloquer</button></div>
                         <div class="cp-game-badges">
                             <?php foreach ($rewardBadges as $badge): ?>
-                                <div class="cp-game-badge<?= $badge['unlocked'] ? ' is-unlocked' : '' ?>" title="<?= e($badge['description']) ?>">
-                                    <span class="cp-game-badge-icon"><img src="app/Views/assets/front/img/badges/<?= e($badge['icon']) ?>" alt="" aria-hidden="true"></span>
+                                <div data-gx-badge="<?= $badge['unlocked'] ? 'owned' : 'locked' ?>" class="cp-game-badge<?= $badge['unlocked'] ? ' is-unlocked' : '' ?>" title="<?= e($badge['description']) ?>">
+                                    <span class="cp-game-badge-icon"><img src="<?= e(\CareerPulse\BadgeStudio::image($badge['icon'])) ?>" alt="" aria-hidden="true"></span>
                                     <span><strong><?= e($badge['name']) ?></strong><small><?= e($badge['description']) ?></small><em class="cp-rarity cp-rarity--<?= e($badge['rarity']) ?>"><?= e(\CareerPulse\RewardsCatalog::RARITIES[$badge['rarity']]['label']) ?></em></span>
                                     <?php if ($badge['unlocked']): ?>
                                         <small class="cp-game-badge-state"><?php if (!empty($badge['secret'])): ?><?= $pendingShopPass !== null ? 'Jeton obtenu · active-le depuis Mon profil' : ($activeShopPass !== null ? 'Pass boutique activé' : 'Badge secret obtenu') ?><?php else: ?>Badge attribué<?php endif; ?></small>
@@ -85,11 +94,23 @@
                         <?php endif; ?>
                     </div>
                 </div>
+                <?php elseif ($activeRewardTab === 'trophies'): ?>
+                    <section class="tc-room">
+                        <header class="tc-room-hero"><div><p class="tc-kicker">GALERIE PERSONNELLE</p><h3>Salle des trophées</h3><p>Retrouve les badges que tu as remportés au fil de ton parcours.</p></div><div class="tc-count"><strong><?= count($ownedRewardBadges) ?></strong><span>trophées obtenus</span></div></header>
+                        <?php if (!$ownedRewardBadges): ?><div class="tc-empty">🏆 <strong>Ta galerie attend son premier trophée.</strong><p>Termine une formation ou reçois un badge de l’administration.</p></div>
+                        <?php else: ?><div class="tc-trophy-grid">
+                        <?php foreach ($ownedRewardBadges as $trophy): ?>
+                            <article class="tc-trophy"><div class="tc-trophy-art"><img src="<?= e(\CareerPulse\BadgeStudio::image($trophy['icon'])) ?>" alt=""></div><span class="cp-rarity cp-rarity--<?= e($trophy['rarity']) ?>"><?= e(\CareerPulse\RewardsCatalog::RARITIES[$trophy['rarity']]['label']) ?></span><h4><?= e($trophy['name']) ?></h4><p><?= e($trophy['description']) ?></p></article>
+                        <?php endforeach; ?></div><?php endif; ?>
+                    </section>
                 <?php else: ?>
-                    <div class="cp-shop-heading">
-                        <div><p class="cp-eyebrow">PERSONNALISE TON PROFIL</p><h3>La boutique CareerPulse</h3><p class="cp-muted">Échange tes points contre des avatars et des cadres. Un retrait de points peut annuler les achats payés les plus récents.</p><small class="cp-build-stamp" data-build-id="SKIBIDI-TOKEN-FIX-04">Copie SKIBIDI · version SKIBIDI-TOKEN-FIX-04</small></div>
-                        <div class="cp-shop-balance"><strong><?= (int) $rewardPoints ?></strong><span>points disponibles</span></div>
+                    <div class="st-shop st-shop-v3" style="<?= e(\CareerPulse\Controllers\ShopTheme::css($shopTheme)) ?>"><div class="cp-shop-hero">
+                        <div class="cp-shop-hero__copy"><p class="cp-eyebrow">✦ CAREERPULSE · COLLECTION</p><h3>La boutique</h3><p>Explore les collections et crée ton identité avec tes récompenses.</p><a class="st-hero-link" href="#shop-avatars">Explorer les collections ↓</a></div>
+                        <?php $spotlight = null; foreach ($shopItems as $candidate) { if ($candidate['type'] !== 'avatar') continue; if ($spotlight === null || $candidate['rarity'] === 'mythic') $spotlight = $candidate; if (!empty($candidate['featured'])) { $spotlight = $candidate; break; } } ?>
+                        <?php if ($spotlight !== null): ?><a class="st-spotlight" href="#shop-avatars" aria-label="Voir la collection d’avatars"><span class="st-spotlight-ring"><img src="<?= e($spotlight['asset']) ?>" alt=""></span><small>✦ <?= e($spotlight['name']) ?></small></a><?php endif; ?>
+                        <div class="cp-shop-balance"><span>✦ Ton solde</span><strong><?= number_format((int)$rewardPoints, 0, ',', ' ') ?></strong><span>points disponibles</span></div>
                     </div>
+                    <nav class="cp-shop-nav" aria-label="Collections"><a href="#shop-avatars">◉ Avatars</a><a href="#shop-frames">✦ Cadres</a></nav>
                     <?php if ($activeShopPass !== null): ?>
                         <aside class="cp-shop-pass cp-shop-pass--active">
                             <img src="app/Views/assets/front/img/shop/free-shop-token.png" alt="">
@@ -109,13 +130,36 @@
                             <div><span class="cp-shop-pass__eyebrow">SECRET MYTHIQUE</span><strong>Le Pass boutique · 7 jours</strong><p>Un jeton mystérieux peut transformer ta boutique.</p></div>
                         </aside>
                     <?php endif; ?>
+                    <?php if (!empty($chestReveal)): ?>
+                        <dialog class="tc-reveal" id="tc-reveal" aria-labelledby="tc-reveal-title">
+                            <form method="dialog"><button class="tc-reveal-close" aria-label="Fermer">×</button></form>
+                            <p class="tc-kicker">COFFRE OUVERT</p><div class="tc-reveal-art">
+                            <?php if ($chestReveal['type'] === 'avatar'): ?><img src="<?= e($chestReveal['asset']) ?>" alt=""><?php else: ?><span class="gs-frame-ring gs-frame-ring--<?= e($chestReveal['frame_style']) ?>">◉</span><?php endif; ?>
+                            </div><h3 id="tc-reveal-title"><?= e($chestReveal['name']) ?></h3><p><?= e(\CareerPulse\RewardsCatalog::RARITIES[$chestReveal['rarity']]['label']) ?> · Ajouté à ta collection</p>
+                            <form method="post" action="<?= e(route('dashboard',['tab'=>'shop'])) ?>"><?= csrf_input() ?><input type="hidden" name="action" value="shop_equip"><input type="hidden" name="item_key" value="<?= e($chestReveal['key']) ?>"><button class="cp-btn cp-btn--primary" type="submit">Équiper maintenant</button></form>
+                            <form method="dialog"><button class="tc-reveal-later">Continuer</button></form>
+                        </dialog>
+                        <script>document.getElementById('tc-reveal')?.showModal();</script>
+                    <?php endif; ?>
+                    <aside class="tc-chest">
+                        <img src="app/Views/assets/front/img/shop/mystery-chest.svg" alt="">
+                        <div><p class="tc-kicker">COFFRE MYSTÈRE</p><h4>Découvre un article surprise</h4><p>Un avatar ou un cadre que tu ne possèdes pas encore. Chaque article disponible a la même chance d’être tiré.</p><small><?= (int)$chestAvailable ?> article(s) possible(s)<?= $chestAvailable > 0 ? ' · environ '.number_format(100/$chestAvailable,1,',',' ').' % par article' : '' ?> · Pass non applicable</small></div>
+                        <form method="post" action="<?= e(route('dashboard',['tab'=>'shop'])) ?>"><?= csrf_input() ?><input type="hidden" name="action" value="shop_chest"><button type="submit" class="cp-btn cp-btn--primary" <?= $rewardPoints < $chestPrice || !$chestAvailable ? 'disabled' : '' ?>>Ouvrir · <?= (int)$chestPrice ?> pts</button></form>
+                    </aside>
+                    <div class="st-collection-heading"><div><span>CATALOGUE</span><h4>Les collections</h4></div><span class="st-collection-line"></span></div>
+                    <div class="gx-shop-tools" data-gx-shop>
+                        <label>⌕ <input type="search" placeholder="Rechercher un article" aria-label="Rechercher un article"></label>
+                        <select aria-label="Filtrer les articles"><option value="all">Tous les articles</option><option value="owned">Mes articles</option><option value="affordable">Accessibles</option><option value="legendary">Légendaires</option><option value="mythic">Mythiques</option></select>
+                        <span class="gx-result" aria-live="polite"></span>
+                    </div>
                     <div class="cp-shop-section">
-                        <h4>Avatars</h4>
+                        <h4 id="shop-avatars">Collection Avatars</h4>
                         <div class="cp-shop-grid">
                             <?php foreach ($shopItems as $item): if ($item['type'] !== 'avatar') { continue; } ?>
-                                <article class="cp-shop-card cp-shop-card--<?= e($item['rarity']) ?>">
+                                <article class="cp-shop-card cp-shop-card--<?= e($item['rarity']) ?>" data-gx-item data-name="<?= e($item['name']) ?>" data-rarity="<?= e($item['rarity']) ?>" data-owned="<?= $item['owned'] ? '1' : '0' ?>" data-affordable="<?= $item['canAfford'] ? '1' : '0' ?>">
                                     <div class="cp-shop-preview"><img src="<?= e($item['asset']) ?>" alt="Avatar <?= e($item['name']) ?>"></div>
                                     <span class="cp-rarity cp-rarity--<?= e($item['rarity']) ?>"><?= e(\CareerPulse\RewardsCatalog::RARITIES[$item['rarity']]['label']) ?></span>
+                                    <?php if (!empty($item['featured'])): ?><span class="cp-shop-featured">✦ Sélection du studio</span><?php endif; ?>
                                     <h5><?= e($item['name']) ?></h5><p><?= e($item['description']) ?></p>
                                     <form method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">
                                         <?= csrf_input() ?><input type="hidden" name="item_key" value="<?= e($item['key']) ?>">
@@ -128,12 +172,13 @@
                         </div>
                     </div>
                     <div class="cp-shop-section">
-                        <h4>Cadres de profil</h4>
+                        <h4 id="shop-frames">Collection Cadres</h4>
                         <div class="cp-shop-grid">
                             <?php foreach ($shopItems as $item): if ($item['type'] !== 'frame') { continue; } ?>
-                                <article class="cp-shop-card cp-shop-card--<?= e($item['rarity']) ?>">
-                                    <div class="cp-shop-preview cp-shop-frame-preview cp-frame--<?= e($item['key']) ?>"><img src="<?= e($activeAvatarAsset) ?>" alt="Aperçu du cadre <?= e($item['name']) ?>"></div>
+                                <article class="cp-shop-card cp-shop-card--<?= e($item['rarity']) ?>" data-gx-item data-name="<?= e($item['name']) ?>" data-rarity="<?= e($item['rarity']) ?>" data-owned="<?= $item['owned'] ? '1' : '0' ?>" data-affordable="<?= $item['canAfford'] ? '1' : '0' ?>">
+                                    <div class="cp-shop-preview cp-shop-frame-preview cp-frame--<?= e($item['frame_style']) ?>"><img src="<?= e($activeAvatarAsset) ?>" alt="Aperçu du cadre <?= e($item['name']) ?>"></div>
                                     <span class="cp-rarity cp-rarity--<?= e($item['rarity']) ?>"><?= e(\CareerPulse\RewardsCatalog::RARITIES[$item['rarity']]['label']) ?></span>
+                                    <?php if (!empty($item['featured'])): ?><span class="cp-shop-featured">✦ Sélection du studio</span><?php endif; ?>
                                     <h5><?= e($item['name']) ?></h5><p><?= e($item['description']) ?></p>
                                     <form method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>">
                                         <?= csrf_input() ?><input type="hidden" name="item_key" value="<?= e($item['key']) ?>">
@@ -145,6 +190,7 @@
                             <?php endforeach; ?>
                         </div>
                     </div>
+                    </div><!-- st-shop -->
                     <form method="post" action="<?= e(route('dashboard', ['tab' => 'shop'])) ?>" class="cp-shop-reset">
                         <?= csrf_input() ?><input type="hidden" name="action" value="shop_equip"><input type="hidden" name="item_key" value="avatar-default">
                         <button class="cp-btn cp-btn--outline cp-btn--sm" type="submit">Réinitialiser mon avatar</button>
@@ -247,3 +293,45 @@
         </div>
     <?php endif; ?>
 </main>
+
+<script>
+(() => {
+    const chestForm = document.querySelector('.tc-chest form');
+    const scrollKey = 'cp-shop-chest-scroll';
+    if (!chestForm) return;
+
+    try {
+        const savedScroll = sessionStorage.getItem(scrollKey);
+        if (savedScroll !== null) {
+            sessionStorage.removeItem(scrollKey);
+            requestAnimationFrame(() => window.scrollTo(0, Number(savedScroll)));
+        }
+    } catch (_) {}
+
+    chestForm.addEventListener('submit', (event) => {
+        if (chestForm.dataset.opening === 'true') {
+            event.preventDefault();
+            return;
+        }
+
+        event.preventDefault();
+        chestForm.dataset.opening = 'true';
+        try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (_) {}
+
+        const chest = chestForm.closest('.tc-chest');
+        const button = chestForm.querySelector('button[type="submit"]');
+        chest?.classList.add('is-opening');
+
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reducedMotion) chest?.classList.add('is-opening--reduced');
+        if (button) {
+            button.disabled = true;
+            button.textContent = 'Le coffre s’ouvre…';
+        }
+
+        const delay = reducedMotion ? 160 : 760;
+        window.setTimeout(() => HTMLFormElement.prototype.submit.call(chestForm), delay);
+    });
+})();
+</script>
+<script src="app/Views/assets/front/js/gamification-max.js?v=1" defer></script>

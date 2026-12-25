@@ -726,8 +726,9 @@ final class AuthController extends DatabaseController
             $pointsToNextLevel = 0;
         }
 
+        $this->syncCustomRewardBadges($userId);
         $unlockedBadgeKeys = $this->fetchRewardBadgeKeys($userId);
-        $rewardBadges = RewardsCatalog::BADGES;
+        $rewardBadges = $this->rewardBadgeCatalog();
         foreach ($rewardBadges as &$badge) {
             $badge['unlocked'] = in_array($badge['key'], $unlockedBadgeKeys, true);
         }
@@ -737,7 +738,7 @@ final class AuthController extends DatabaseController
         $activeShopPass = RewardShopPassService::findActive($this->db, $userId);
         $pendingShopPass = RewardShopPassService::findPendingActivation($this->db, $userId);
         $rewardLoadout = $this->fetchRewardLoadout($userId);
-        $shopItems = RewardsCatalog::SHOP_ITEMS;
+        $shopItems = RewardShopCatalog::all($this->db);
         foreach ($shopItems as &$item) {
             $item['owned'] = in_array($item['key'], $purchasedShopItemKeys, true);
             $item['active'] = $item['type'] === 'avatar'
@@ -748,8 +749,8 @@ final class AuthController extends DatabaseController
         }
         unset($item);
         $activeAvatarAsset = 'app/Views/assets/front/img/shop/avatar-default.svg';
-        foreach ($shopItems as $item) {
-            if ($item['type'] === 'avatar' && $item['active']) {
+        foreach (RewardShopCatalog::all($this->db, true) as $item) {
+            if ($item['type'] === 'avatar' && $rewardLoadout['avatar_key'] === $item['key']) {
                 $activeAvatarAsset = $item['asset'];
                 break;
             }
@@ -766,7 +767,10 @@ final class AuthController extends DatabaseController
         $applicationStats = $user->getRole() === 'user' ? $this->applicationStats($userId) : ['total' => 0, 'open' => 0, 'by_status' => array_fill_keys(ApplicationStatus::ALL, 0), 'response_rate' => 0];
         $upcomingInterviews = $user->getRole() === 'user' ? $this->fetchUpcomingInterviews($userId, 5) : [];
 
+        $chestReveal = $_SESSION['chest_reveal'] ?? null;
+        unset($_SESSION['chest_reveal']);
         $this->render('front', 'dashboard', 'Mon espace', 'dashboard', [
+            'chestReveal' => $chestReveal,
             'user' => $user,
             'applicationStats' => $applicationStats,
             'upcomingInterviews' => $upcomingInterviews,
@@ -788,17 +792,75 @@ final class AuthController extends DatabaseController
             'activeShopPass' => $activeShopPass,
             'pendingShopPass' => $pendingShopPass,
             'shopItems' => $shopItems,
+            'shopTheme' => ShopTheme::current($this->db),
             'purchasedShopItemKeys' => $purchasedShopItemKeys,
             'rewardLoadout' => $rewardLoadout,
             'activeAvatarAsset' => $activeAvatarAsset,
-            'activeRewardTab' => ($_GET['tab'] ?? '') === 'shop' ? 'shop' : 'progress',
+            'activeRewardTab' => in_array(($_GET['tab'] ?? ''), ['shop','trophies'], true) ? $_GET['tab'] : 'progress',
+            'chestAvailable' => count(array_filter($shopItems, static fn(array $item): bool => !$item['owned'])),
+            'chestPrice' => 200,
         ]);
+    }
+
+    /** Ouvre un coffre contenant un article que l’étudiant ne possède pas. */
+    private function openMysteryChest(int $userId): void
+    {
+        try {
+            $this->db->beginTransaction();
+            $lock = $this->db->prepare('SELECT id FROM users WHERE id=:id FOR UPDATE');
+            $lock->execute(['id' => $userId]);
+            if (!$lock->fetchColumn()) {
+                throw new \RuntimeException('Compte introuvable.');
+            }
+
+            $owned = $this->fetchPurchasedShopItemKeys($userId);
+            $catalog = RewardShopCatalog::all($this->db);
+            $available = [];
+            foreach ($catalog as $item) {
+                if (!in_array($item['key'], $owned, true)) {
+                    $available[] = $item;
+                }
+            }
+
+            if (!$available) {
+                $this->db->rollBack();
+                flash('error', 'Tu possèdes déjà tous les articles disponibles.');
+                return;
+            }
+
+            if ($this->fetchRewardPoints($userId) < 200) {
+                $this->db->rollBack();
+                flash('error', 'Il te faut 200 points pour ouvrir un coffre.');
+                return;
+            }
+
+            $index = random_int(0, count($available) - 1);
+            $item = $available[$index];
+            $stmt = $this->db->prepare(
+                'INSERT INTO reward_shop_purchases (user_id,item_key,points_spent,acquired_via_pass)
+                 VALUES (:id,:key,200,0)'
+            );
+            $stmt->execute(['id' => $userId, 'key' => $item['key']]);
+            $this->db->commit();
+
+            $_SESSION['chest_reveal'] = $item;
+            flash('success', 'Coffre ouvert ! Tu as obtenu : ' . $item['name'] . ' · ' . $item['rarity'] . '.');
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     private function processRewardShopAction(int $userId): void
     {
         $action = (string) ($_POST['action'] ?? '');
         $itemKey = trim((string) ($_POST['item_key'] ?? ''));
+        if ($action === 'shop_chest') {
+            $this->openMysteryChest($userId);
+            return;
+        }
         if ($action === 'shop_pass_revealed') {
             RewardShopPassService::markRevealed($this->db, $userId, (int) ($_POST['pass_id'] ?? 0));
             return;
@@ -808,7 +870,7 @@ final class AuthController extends DatabaseController
             return;
         }
         $item = null;
-        foreach (RewardsCatalog::SHOP_ITEMS as $candidate) {
+        foreach (RewardShopCatalog::all($this->db, $action === 'shop_equip') as $candidate) {
             if ($candidate['key'] === $itemKey) {
                 $item = $candidate;
                 break;

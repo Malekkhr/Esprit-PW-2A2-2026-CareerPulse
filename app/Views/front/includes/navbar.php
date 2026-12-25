@@ -34,7 +34,7 @@ $isAdmin = $isLoggedIn && ($_SESSION['role'] ?? '') === 'admin';
                     <?php if (!empty($navEarnedBadges)): ?>
                         <span class="cp-nav-earned-badges" aria-label="Badges de <?= e($_SESSION['username'] ?? 'l’utilisateur') ?>">
                             <?php foreach (array_slice($navEarnedBadges, 0, 4) as $navBadge): ?>
-                                <img src="app/Views/assets/front/img/badges/<?= e($navBadge['icon']) ?>" alt="<?= e($navBadge['name']) ?>" title="<?= e($navBadge['name']) ?>">
+                                <img src="<?= e(\CareerPulse\BadgeStudio::image($navBadge['icon'])) ?>" alt="<?= e($navBadge['name']) ?>" title="<?= e($navBadge['name']) ?>">
                             <?php endforeach; ?>
                             <?php if (count($navEarnedBadges) > 4): ?><small>+<?= count($navEarnedBadges) - 4 ?></small><?php endif; ?>
                         </span>

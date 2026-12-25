@@ -131,6 +131,29 @@ trait CatalogQueries
         return max(0, (int) $stmt->fetchColumn());
     }
 
+    /** Catalogue de départ et badges créés dans le backoffice. */
+    private function rewardBadgeCatalog(): array
+    {
+        $custom = $this->db->query('SELECT badge_key AS `key`, name, description, icon, rarity, criteria_type, criteria_value FROM reward_custom_badges ORDER BY created_at DESC')->fetchAll();
+        return array_merge(\CareerPulse\RewardsCatalog::BADGES, $custom);
+    }
+
+    /** Attribue les badges personnalisés dont les critères sont atteints. */
+    private function syncCustomRewardBadges(int $userId): void
+    {
+        $count = $this->db->prepare('SELECT COUNT(*) FROM course_completions WHERE user_id = :id');
+        $count->execute(['id' => $userId]);
+        $courses = (int) $count->fetchColumn();
+        $points = $this->fetchRewardLifetimePoints($userId);
+        $insert = $this->db->prepare('INSERT IGNORE INTO user_badges (user_id, badge_key) VALUES (:id, :badge)');
+        foreach ($this->rewardBadgeCatalog() as $badge) {
+            $type = $badge['criteria_type'] ?? 'manual';
+            $threshold = (int) ($badge['criteria_value'] ?? 0);
+            if ($threshold > 0 && (($type === 'courses' && $courses >= $threshold) || ($type === 'points' && $points >= $threshold))) {
+                $insert->execute(['id' => $userId, 'badge' => $badge['key']]);
+            }
+        }
+    }
     /** @return string[] clés des badges débloqués */
     private function fetchRewardBadgeKeys(int $userId): array
     {

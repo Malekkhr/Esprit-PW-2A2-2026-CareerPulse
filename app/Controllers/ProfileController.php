@@ -76,17 +76,22 @@ final class ProfileController extends DatabaseController
 
     private function ownedRewardBadges(int $userId): array
     {
-        $keys = $this->fetchRewardBadgeKeys($userId);
-        return array_values(array_filter(
-            \CareerPulse\RewardsCatalog::BADGES,
-            static fn(array $badge): bool => in_array($badge['key'], $keys, true)
-        ));
+        $ownedKeys = $this->fetchRewardBadgeKeys($userId);
+        $ownedBadges = [];
+
+        foreach ($this->rewardBadgeCatalog() as $badge) {
+            if (in_array($badge['key'], $ownedKeys, true)) {
+                $ownedBadges[] = $badge;
+            }
+        }
+
+        return $ownedBadges;
     }
 
     private function activeRewardAvatar(int $userId): string
     {
         $loadout = $this->fetchRewardLoadout($userId);
-        foreach (\CareerPulse\RewardsCatalog::SHOP_ITEMS as $item) {
+        foreach (RewardShopCatalog::all($this->db, true) as $item) {
             if ($item['type'] === 'avatar' && $item['key'] === $loadout['avatar_key']) {
                 return (string) $item['asset'];
             }

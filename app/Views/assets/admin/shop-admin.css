@@ -1,0 +1,147 @@
+/* Configuration de la boutique */
+.cp-shop-admin {
+    margin-bottom:20px;
+}
+
+.cp-shop-admin-grid {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px;
+    margin-top:16px;
+    align-items:start;
+}
+
+.cp-shop-editor {
+    border:1px solid #dce6df;
+    border-radius:16px;
+    background:linear-gradient(135deg,#f5f9f5,#fff);
+    overflow:hidden;
+}
+
+.cp-shop-editor summary {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:13px 16px;
+    cursor:pointer;
+    color:#214634;
+    font-weight:700;
+    list-style:none;
+}
+
+.cp-shop-editor summary::-webkit-details-marker {
+    display:none;
+}
+
+.cp-shop-editor summary small {
+    display:block;
+    color:#66776b;
+    font-weight:500;
+    margin-top:3px;
+}
+
+.cp-shop-admin-icon {
+    display:grid;
+    place-items:center;
+    width:46px;
+    height:46px;
+    border-radius:13px;
+    background:#e2eee5;
+    color:#426a4d;
+    font-size:26px;
+    flex-shrink:0;
+}
+
+.cp-shop-admin-icon img {
+    width:38px;
+    height:38px;
+}
+
+.cp-shop-edit-label {
+    margin-left:auto;
+    color:#39714a;
+    font-size:12px;
+}
+
+.cp-shop-editor[open] summary {
+    border-bottom:1px solid #dce6df;
+}
+
+.cp-shop-editor .cp-shop-form {
+    border:0;
+    border-radius:0;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    padding:15px;
+}
+
+.cp-shop-form input[type=checkbox] {
+    width:auto;
+}
+
+.dark .cp-shop-editor {
+    background:#182a22;
+    border-color:#385042;
+}
+
+.dark .cp-shop-editor summary,.dark .cp-shop-editor summary small {
+    color:#d4e4d8;
+}
+
+@media(max-width:850px) {
+    .cp-shop-admin-grid {
+        grid-template-columns:1fr;
+    }
+}
+
+@media(max-width:560px) {
+    .cp-shop-editor .cp-shop-form {
+        grid-template-columns:1fr;
+    }
+}
+
+.cp-shop-live-preview {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:10px 14px;
+    background:#edf4ee;
+    border:1px solid #dae6dc;
+    border-radius:13px;
+    color:#214634;
+    grid-column:1/-1;
+}
+
+.cp-shop-live-preview img {
+    width:54px;
+    height:54px;
+    border-radius:50%;
+    border:3px solid transparent;
+}
+
+.cp-shop-live-preview--frame-leaf img {
+    border-color:#4d9973;
+}
+
+.cp-shop-live-preview--frame-silver img {
+    border-color:#9daabb;
+}
+
+.cp-shop-live-preview--frame-gold img {
+    border-color:#d9a531;
+}
+
+.cp-shop-live-preview--frame-aurora img {
+    border-color:#54aeb3;
+}
+
+.cp-shop-live-preview--frame-cosmic img {
+    border-color:#805dc6;
+}
+
+.cp-shop-live-preview--frame-amethyst img {
+    border-color:#9947c2;
+}
+
+.cp-shop-form [hidden] {
+    display:none!important;
+}

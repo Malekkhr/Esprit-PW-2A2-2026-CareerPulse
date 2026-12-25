@@ -3,8 +3,11 @@ declare(strict_types=1);
 
 namespace CareerPulse\Controllers\Admin;
 
+use CareerPulse\BadgeStudio;
 use CareerPulse\Controllers\CatalogQueries;
+use CareerPulse\Controllers\RewardShopCatalog;
 use CareerPulse\Controllers\RewardShopPassService;
+use CareerPulse\Controllers\ShopTheme;
 use CareerPulse\RewardsCatalog;
 
 final class GamificationController extends AdminController
@@ -14,18 +17,7 @@ final class GamificationController extends AdminController
     public function index(): void
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && $this->postIsValid()) {
-            $action = (string) ($_POST['action'] ?? $_POST['gamification_action'] ?? '');
-            if ($action === 'review_submission') {
-                $this->reviewSubmission();
-            } elseif ($action === 'award_badge') {
-                $this->awardBadge();
-            } elseif ($action === 'remove_badge') {
-                $this->removeBadge();
-            } elseif ($action === 'adjust_points') {
-                $this->adjustPoints();
-            } else {
-                flash('error', 'Action gamification inconnue.');
-            }
+            $this->handlePostAction();
             redirect_to('admin/gamification');
         }
 
@@ -89,7 +81,7 @@ final class GamificationController extends AdminController
         }
 
         $badgeMap = [];
-        foreach (RewardsCatalog::BADGES as $badge) {
+        foreach ($this->rewardBadgeCatalog() as $badge) {
             $badgeMap[$badge['key']] = $badge;
         }
         foreach ($students as &$student) {
@@ -143,9 +135,68 @@ final class GamificationController extends AdminController
             'search' => $search,
             'activity' => $activity,
             'badgeActivity' => $badgeActivity,
-            'badges' => RewardsCatalog::BADGES,
+            'badges' => $this->rewardBadgeCatalog(),
             'rarities' => RewardsCatalog::RARITIES,
+            'shopTheme' => \CareerPulse\Controllers\ShopTheme::current($this->db),
+            'shopCatalog' => \CareerPulse\Controllers\RewardShopCatalog::all($this->db, true),
         ]);
+    }
+
+    /** Traite une seule action envoyée depuis le formulaire admin. */
+    private function handlePostAction(): void
+    {
+        $action = (string) ($_POST['action'] ?? $_POST['gamification_action'] ?? '');
+
+        switch ($action) {
+            case 'review_submission':
+                $this->reviewSubmission();
+                break;
+            case 'award_badge':
+                $this->awardBadge();
+                break;
+            case 'save_shop_theme':
+                $this->saveShopTheme();
+                break;
+            case 'save_shop_item':
+                $this->saveShopItem();
+                break;
+            case 'create_badge':
+                $this->createBadge();
+                break;
+            case 'remove_badge':
+                $this->removeBadge();
+                break;
+            case 'adjust_points':
+                $this->adjustPoints();
+                break;
+            default:
+                flash('error', 'Action gamification inconnue.');
+        }
+    }
+
+    private function saveShopTheme(): void
+    {
+        $key = (string) ($_POST['theme_key'] ?? '');
+
+        if ($key === 'custom') {
+            $primary = (string) ($_POST['primary_color'] ?? '');
+            $accent = (string) ($_POST['accent_color'] ?? '');
+            $key = 'custom:' . $primary . ':' . $accent;
+        }
+
+        $isKnownPalette = isset(ShopTheme::PALETTES[$key]);
+        if (!$isKnownPalette && !ShopTheme::isCustom($key)) {
+            flash('error', 'Palette inconnue.');
+            return;
+        }
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO reward_shop_theme (id, theme_key)
+             VALUES (1, :key)
+             ON DUPLICATE KEY UPDATE theme_key = VALUES(theme_key)'
+        );
+        $stmt->execute(['key' => $key]);
+        flash('success', 'Palette de la boutique enregistrée.');
     }
 
     /** Affiche une preuve stockée en base uniquement à un administrateur connecté. */
@@ -449,9 +500,219 @@ final class GamificationController extends AdminController
         return $name;
     }
 
+    private function saveShopItem(): void
+    {
+        $key = trim((string) ($_POST['item_key'] ?? ''));
+        $type = (string) ($_POST['item_type'] ?? '');
+        $name = trim((string) ($_POST['name'] ?? ''));
+        $description = trim((string) ($_POST['description'] ?? ''));
+        $rarity = (string) ($_POST['rarity'] ?? '');
+        $price = filter_var($_POST['points'] ?? null, FILTER_VALIDATE_INT);
+        $asset = (string) ($_POST['asset'] ?? '');
+        $style = (string) ($_POST['frame_style'] ?? 'frame-leaf');
+        $enabled = isset($_POST['enabled']) ? 1 : 0;
+        $featured = isset($_POST['featured']) ? 1 : 0;
+
+        // On garde une copie des articles pour vérifier qu'une modification existe.
+        $existingItems = [];
+        foreach (RewardShopCatalog::all($this->db, true) as $item) {
+            $existingItems[$item['key']] = $item;
+        }
+
+        $isValid = $this->isValidShopItem(
+            $key,
+            $type,
+            $name,
+            $description,
+            $price,
+            $rarity,
+            $asset,
+            $style,
+            $existingItems
+        );
+        if (!$isValid) {
+            flash('error', 'Vérifie les champs de l’article.');
+            return;
+        }
+
+        if ($key === '') {
+            $key = $type . '-' . bin2hex(random_bytes(8));
+        }
+
+        $assetPath = $type === 'avatar'
+            ? 'app/Views/assets/front/img/shop/' . $asset
+            : '';
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO reward_shop_catalog
+                (item_key, item_type, name, description, points, rarity, asset, frame_style, enabled, featured)
+             VALUES
+                (:key, :type, :name, :description, :points, :rarity, :asset, :style, :enabled, :featured)
+             ON DUPLICATE KEY UPDATE
+                name = VALUES(name),
+                description = VALUES(description),
+                points = VALUES(points),
+                rarity = VALUES(rarity),
+                asset = VALUES(asset),
+                frame_style = VALUES(frame_style),
+                enabled = VALUES(enabled),
+                featured = VALUES(featured)'
+        );
+        $stmt->execute([
+            'key' => $key,
+            'type' => $type,
+            'name' => $name,
+            'description' => $description,
+            'points' => $price,
+            'rarity' => $rarity,
+            'asset' => $assetPath,
+            'style' => $style,
+            'enabled' => $enabled,
+            'featured' => $featured,
+        ]);
+
+        flash('success', 'Article enregistré dans la boutique.');
+    }
+
+    private function isValidShopItem(
+        string $key,
+        string $type,
+        string $name,
+        string $description,
+        int|false $price,
+        string $rarity,
+        string $asset,
+        string $style,
+        array $existingItems
+    ): bool {
+        if (!in_array($type, ['avatar', 'frame'], true)) {
+            return false;
+        }
+        if (mb_strlen($name) < 3 || mb_strlen($name) > 80) {
+            return false;
+        }
+        if (mb_strlen($description) < 5 || mb_strlen($description) > 180) {
+            return false;
+        }
+        if ($price === false || $price < 0 || $price > 100000) {
+            return false;
+        }
+        if (!isset(RewardsCatalog::RARITIES[$rarity])) {
+            return false;
+        }
+        if ($type === 'avatar' && !in_array($asset, RewardShopCatalog::AVATARS, true)) {
+            return false;
+        }
+        if ($type === 'frame' && !in_array($style, RewardShopCatalog::FRAMES, true)) {
+            return false;
+        }
+        if ($key !== '' && (!isset($existingItems[$key]) || $existingItems[$key]['type'] !== $type)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private function createBadge(): void
+    {
+        $name = trim((string) ($_POST['badge_name'] ?? ''));
+        $description = trim((string) ($_POST['badge_description'] ?? ''));
+        $symbol = (string) ($_POST['badge_symbol'] ?? '');
+        $color = (string) ($_POST['badge_color'] ?? '');
+        $icon = BadgeStudio::icon($symbol, $color) ?? '';
+        $rarity = (string) ($_POST['rarity'] ?? '');
+        $criteriaType = (string) ($_POST['criteria_type'] ?? '');
+        $criteriaValue = $criteriaType === 'manual'
+            ? 0
+            : filter_var($_POST['criteria_value'] ?? null, FILTER_VALIDATE_INT);
+
+        if (isset($_POST['custom_colors'])) {
+            $mainColor = (string) ($_POST['badge_main'] ?? '');
+            $accentColor = (string) ($_POST['badge_accent'] ?? '');
+            $icon = BadgeStudio::customIcon($symbol, $mainColor, $accentColor) ?? '';
+        }
+
+        if (!$this->isAllowedBadgeName($name)) {
+            flash('error', 'Le nom du badge contient des caractères non autorisés. Utilise des lettres, des chiffres, des espaces, des tirets, des apostrophes ou &.');
+            return;
+        }
+
+        if (!$this->isValidBadge($name, $description, $icon, $rarity, $criteriaType, $criteriaValue)) {
+            flash('error', 'Complète le nom, la description et les critères du badge.');
+            return;
+        }
+
+        $insert = $this->db->prepare(
+            'INSERT INTO reward_custom_badges
+                (badge_key, name, description, icon, rarity, criteria_type, criteria_value)
+             VALUES
+                (:key, :name, :description, :icon, :rarity, :type, :value)'
+        );
+        $insert->execute([
+            'key' => 'custom_' . bin2hex(random_bytes(12)),
+            'name' => $name,
+            'description' => $description,
+            'icon' => $icon,
+            'rarity' => $rarity,
+            'type' => $criteriaType,
+            'value' => $criteriaValue,
+        ]);
+        flash('success', 'Badge créé et ajouté à la collection.');
+    }
+
+    private function isAllowedBadgeName(string $name): bool
+    {
+        $pattern = '/^[\p{L}\p{N}][\p{L}\p{N}\p{M} \x{0027}\x{2019}&-]*$/u';
+        return preg_match($pattern, $name) === 1;
+    }
+
+    private function isValidBadge(
+        string $name,
+        string $description,
+        string $icon,
+        string $rarity,
+        string $criteriaType,
+        int|false $criteriaValue
+    ): bool {
+        if (mb_strlen($name) < 3 || mb_strlen($name) > 80) {
+            return false;
+        }
+        if (mb_strlen($description) < 8 || mb_strlen($description) > 180) {
+            return false;
+        }
+        if (!$this->isKnownBadgeIcon($icon)) {
+            return false;
+        }
+        if (!in_array($rarity, ['bronze', 'silver', 'gold', 'legendary'], true)) {
+            return false;
+        }
+        if (!in_array($criteriaType, ['manual', 'courses', 'points'], true)) {
+            return false;
+        }
+        if ($criteriaValue === false || $criteriaValue < 0 || $criteriaValue > 1000) {
+            return false;
+        }
+
+        return $criteriaType === 'manual' || $criteriaValue >= 1;
+    }
+
+    private function isKnownBadgeIcon(string $icon): bool
+    {
+        foreach (BadgeStudio::SYMBOLS as $symbol => $label) {
+            foreach (BadgeStudio::COLORS as $color => $colorLabel) {
+                if (BadgeStudio::icon($symbol, $color) === $icon) {
+                    return true;
+                }
+            }
+        }
+
+        // L'icône personnalisée est déjà créée par BadgeStudio::customIcon().
+        return str_starts_with($icon, 'badge-custom-');
+    }
+
     private function findBadge(string $key): ?array
     {
-        foreach (RewardsCatalog::BADGES as $badge) {
+        foreach ($this->rewardBadgeCatalog() as $badge) {
             if ($badge['key'] === $key) {
                 return $badge;
             }

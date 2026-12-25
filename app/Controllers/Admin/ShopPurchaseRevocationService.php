@@ -21,7 +21,7 @@ final class ShopPurchaseRevocationService
         }
 
         $itemsByKey = [];
-        foreach (RewardsCatalog::SHOP_ITEMS as $item) {
+        foreach (\CareerPulse\Controllers\RewardShopCatalog::all($db, true) as $item) {
             $itemsByKey[$item['key']] = $item;
         }
         $query = $db->prepare(
@@ -65,7 +65,7 @@ final class ShopPurchaseRevocationService
         }
 
         $itemsByKey = [];
-        foreach (RewardsCatalog::SHOP_ITEMS as $item) {
+        foreach (\CareerPulse\Controllers\RewardShopCatalog::all($db, true) as $item) {
             $itemsByKey[$item['key']] = $item;
         }
 

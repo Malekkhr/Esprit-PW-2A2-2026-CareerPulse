@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 144" role="img" aria-label="Badge flame emerald">
+<defs><linearGradient id="r" x2="1" y2="1"><stop stop-color="#a9f4c7"/><stop offset="1" stop-color="#12604f"/></linearGradient><radialGradient id="m" cx="32%" cy="20%" r="85%"><stop stop-color="#a9f4c7"/><stop offset=".5" stop-color="#20ac82"/><stop offset="1" stop-color="#12604f"/></radialGradient><linearGradient id="g" x2="1" y2="1"><stop stop-color="#fff9d1"/><stop offset=".45" stop-color="#e9b952"/><stop offset="1" stop-color="#fff0a9"/></linearGradient></defs>
+<path d="m39 85-12 45 24-9 13 18 10-44m14-10 12 45-24-9-13 18-9-44" fill="url(#r)" stroke="#12604f" stroke-width="2"/>
+<circle cx="64" cy="56" r="49" fill="url(#g)" stroke="#12604f" stroke-width="2"/><circle cx="64" cy="56" r="42" fill="url(#m)" stroke="#fff6d0" stroke-width="2"/>
+<circle cx="64" cy="56" r="36" fill="none" stroke="#fff" stroke-opacity=".45" stroke-dasharray="2 4" stroke-width="1.5"/>
+<g fill="url(#g)" stroke="#795123" stroke-width="1.5" stroke-linejoin="round"><path d="M67 24c4 19-8 26-4 36 6-2 14-9 16-17 17 16 21 29 14 41-12 20-43 19-55 0-10-18 5-32 16-44-2 13 0 18 5 22 1-16 12-25 8-38z"/></g>
+<path d="M30 38c7-17 21-25 36-27" fill="none" stroke="white" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/>
+<path d="m103 18 2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#fff5c8"/>
+</svg>
