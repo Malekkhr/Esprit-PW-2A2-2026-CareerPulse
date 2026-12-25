@@ -55,6 +55,33 @@ final class RewardShopPassService
 
     public static function findPendingActivation(PDO $db, int $userId): ?array
     {
+        $pendingPass = self::findUnactivatedPass($db, $userId);
+        if ($pendingPass !== null) {
+            return $pendingPass;
+        }
+
+        $rearmedPass = self::rearmLegacyPass($db, $userId);
+        if ($rearmedPass !== null) {
+            return $rearmedPass;
+        }
+
+        // Un badge secret attribué manuellement doit aussi donner un vrai pass activable.
+        if (self::findActive($db, $userId) !== null || !self::hasShopPassBadge($db, $userId)) {
+            return null;
+        }
+
+        $submissionId = self::findUnusedSubmission($db, $userId);
+        $newPass = self::createPendingPass($db, $userId, $submissionId);
+        if ($newPass !== null) {
+            return $newPass;
+        }
+
+        // Une autre page a peut-être créé le pass au même moment.
+        return self::findUnactivatedPass($db, $userId);
+    }
+
+    private static function findUnactivatedPass(PDO $db, int $userId): ?array
+    {
         $stmt = $db->prepare(
             "SELECT id FROM reward_shop_passes
              WHERE user_id = :user_id AND expires_at = '1970-01-01 00:00:00'
@@ -62,10 +89,11 @@ final class RewardShopPassService
         );
         $stmt->execute(['user_id' => $userId]);
         $pass = $stmt->fetch();
-        if ($pass) {
-            return $pass;
-        }
+        return $pass ?: null;
+    }
 
+    private static function rearmLegacyPass(PDO $db, int $userId): ?array
+    {
         // Les anciennes versions démarraient la semaine dès l'attribution.
         // Réarme une seule fois un ancien pass expiré, même si son animation a
         // déjà été affichée. granted_at sert de marqueur sans nouvelle colonne.
@@ -92,20 +120,20 @@ final class RewardShopPassService
             }
         }
 
-        // Un badge secret attribué manuellement doit aussi donner un vrai pass activable.
-        $active = self::findActive($db, $userId);
-        if ($active !== null) {
-            return null;
-        }
+        return null;
+    }
 
+    private static function hasShopPassBadge(PDO $db, int $userId): bool
+    {
         $badge = $db->prepare(
             "SELECT 1 FROM user_badges WHERE user_id = :user_id AND badge_key = 'secret_shop_pass' LIMIT 1"
         );
         $badge->execute(['user_id' => $userId]);
-        if (!$badge->fetchColumn()) {
-            return null;
-        }
+        return (bool) $badge->fetchColumn();
+    }
 
+    private static function findUnusedSubmission(PDO $db, int $userId): ?int
+    {
         // Si le badge a été attribué manuellement, le pass reste valable même
         // sans attestation source. Les gains aléatoires gardent leur source réelle.
         $submission = $db->prepare(
@@ -120,20 +148,22 @@ final class RewardShopPassService
         );
         $submission->execute(['user_id' => $userId]);
         $submissionId = (int) $submission->fetchColumn();
+        return $submissionId > 0 ? $submissionId : null;
+    }
 
+    private static function createPendingPass(PDO $db, int $userId, ?int $submissionId): ?array
+    {
         // INSERT IGNORE évite les doublons si deux pages s'ouvrent simultanément.
         $grant = $db->prepare(
             "INSERT IGNORE INTO reward_shop_passes (user_id, source_submission_id, expires_at)
              VALUES (:user_id, :submission_id, '1970-01-01 00:00:00')"
         );
-        $grant->execute(['user_id' => $userId, 'submission_id' => $submissionId > 0 ? $submissionId : null]);
+        $grant->execute(['user_id' => $userId, 'submission_id' => $submissionId]);
         if ($grant->rowCount() === 1) {
             return ['id' => (int) $db->lastInsertId()];
         }
 
-        $stmt->execute(['user_id' => $userId]);
-        $pass = $stmt->fetch();
-        return $pass ?: null;
+        return null;
     }
 
     public static function findPendingReveal(PDO $db, int $userId): ?array

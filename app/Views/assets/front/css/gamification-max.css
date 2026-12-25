@@ -1,0 +1,234 @@
+.gx-level-track {
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:8px;
+    margin:18px 0 4px;
+}
+
+.gx-level {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    gap:4px;
+    padding:12px 5px;
+    border-radius:15px;
+    background:#f4f2fa;
+    border:1px solid #e2ddef;
+    color:#756b86;
+}
+
+.gx-level>span {
+    display:grid;
+    place-items:center;
+    width:34px;
+    height:34px;
+    border-radius:50%;
+    background:#e5e0ef;
+    font-size:19px;
+}
+
+.gx-level strong {
+    font-size:.78rem;
+}
+
+.gx-level small {
+    font-size:.7rem;
+}
+
+.gx-level.is-reached {
+    background:linear-gradient(145deg,#e1f8ed,#f6f1ff);
+    color:#295b4b;
+}
+
+.gx-level.is-reached>span {
+    background:linear-gradient(135deg,#15a89e,#7060d5);
+    color:white;
+}
+
+.gx-level.is-current {
+    border-color:#9a62e0;
+    box-shadow:0 0 0 2px #b49aee66;
+}
+
+.gx-heading,.gx-shop-tools,.gx-filters {
+    display:flex;
+    align-items:center;
+    gap:9px;
+    flex-wrap:wrap;
+}
+
+.gx-heading {
+    justify-content:space-between;
+}
+
+.gx-heading h3 {
+    margin:0;
+}
+
+.gx-kicker {
+    font-size:10px;
+    font-weight:850;
+    letter-spacing:.16em;
+    color:#7553b3;
+    margin:0 0 4px;
+}
+
+.gx-count,.gx-result {
+    font-size:12px;
+    font-weight:750;
+    color:#67469e;
+}
+
+.gx-count {
+    border-radius:999px;
+    background:#ede4ff;
+    padding:6px 12px;
+}
+
+.gx-filters {
+    margin:12px 0;
+}
+
+.gx-filters button,.gx-preview-button {
+    border:1px solid #d9cdee;
+    border-radius:999px;
+    padding:7px 12px;
+    background:#fff;
+    color:#61438f;
+    font-weight:750;
+    cursor:pointer;
+    font-size:12px;
+}
+
+.gx-filters button[aria-pressed=true] {
+    background:#6c42bc;
+    color:white;
+    border-color:#6c42bc;
+}
+
+.gx-shop-tools {
+    padding:12px;
+    border-radius:16px;
+    background:#f1eaff;
+    border:1px solid #e0d2f7;
+    margin:18px 0;
+}
+
+.gx-shop-tools label {
+    display:flex;
+    align-items:center;
+    gap:6px;
+    background:white;
+    border-radius:10px;
+    padding:6px 10px;
+    color:#6c42bc;
+    flex:1;
+    min-width:150px;
+}
+
+.gx-shop-tools input {
+    border:0;
+    outline:none;
+    width:100%;
+    font:inherit;
+}
+
+.gx-shop-tools select {
+    border:1px solid #d9cdee;
+    border-radius:10px;
+    padding:9px;
+    background:white;
+    color:#4e3478;
+}
+
+.gx-preview-button {
+    position:absolute;
+    bottom:7px;
+    right:7px;
+    padding:5px 9px;
+    background:#ffffffdf;
+    box-shadow:0 2px 8px #49306a20;
+}
+
+.cp-shop-preview {
+    position:relative;
+}
+
+.gx-dialog {
+    border:1px solid #d8c5ef;
+    border-radius:24px;
+    width:min(390px,90vw);
+    padding:22px;
+    background:linear-gradient(145deg,#f4eaff,#fff 60%,#e8f9f3);
+    color:#34244e;
+    box-shadow:0 24px 80px #20123855;
+}
+
+.gx-dialog::backdrop {
+    background:#1e153b88;
+    backdrop-filter:blur(4px);
+}
+
+.gx-dialog .cp-shop-preview {
+    height:200px;
+}
+
+.gx-dialog .cp-shop-preview img {
+    width:145px;
+    height:145px;
+}
+
+.gx-dialog h5 {
+    font-size:1.4rem;
+    margin:12px 0 4px;
+}
+
+.gx-close {
+    position:absolute;
+    right:10px;
+    top:10px;
+    border:0;
+    border-radius:50%;
+    width:32px;
+    height:32px;
+    background:#432579;
+    color:white;
+    font-size:22px;
+    cursor:pointer;
+    z-index:2;
+}
+
+.gx-dialog form button {
+    width:100%;
+    margin-top:8px;
+}
+
+[data-gx-item][hidden],[data-gx-badge][hidden],.cp-shop-section[hidden] {
+    display:none!important;
+}
+
+@media(max-width:600px) {
+    .gx-level-track {
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    .gx-level.is-current {
+        grid-column:span 2;
+    }
+}
+
+@media(prefers-reduced-motion:no-preference) {
+    .gx-dialog[open] {
+        animation:gx-enter .18s ease-out;
+    }
+    @keyframes gx-enter {
+        from {
+            opacity:0;
+            transform:translateY(8px) scale(.98);
+        }
+        to {
+            opacity:1;
+            transform:none;
+        }
+    }
+}

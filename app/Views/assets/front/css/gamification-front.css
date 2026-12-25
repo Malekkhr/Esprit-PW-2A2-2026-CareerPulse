@@ -1,0 +1,150 @@
+/* Parcours et collection */
+.cp-dashboard-gamification {
+    background:radial-gradient(ellipse at 95% 0,#eee2ff 0,transparent 38%),linear-gradient(155deg,#fff,#f4f9ff 55%,#f3fcf7);
+    border:1px solid #ded4f5;
+    border-radius:25px;
+    box-shadow:0 14px 38px #48347816;
+}
+
+.cp-game-header {
+    position:relative;
+    isolation:isolate;
+    overflow:hidden;
+    padding:clamp(16px,3vw,28px);
+    border:0;
+    border-radius:20px;
+    background:radial-gradient(ellipse at 90% 0,#a36ce3,transparent 45%),radial-gradient(ellipse at 15% 120%,#148e94,transparent 48%),linear-gradient(120deg,#21173d,#403074);
+    color:white;
+    box-shadow:0 10px 26px #35206830;
+}
+
+.cp-game-header .cp-game-title h2,.cp-game-header .cp-game-title p {
+    color:#fff;
+}
+
+.cp-game-header .cp-game-title .cp-eyebrow {
+    color:#ddc5ff;
+}
+
+.cp-game-header .cp-game-score {
+    background:#ffffff1c;
+    color:#fff0c2;
+    border-color:#ffffff38;
+    backdrop-filter:blur(7px);
+}
+
+.cp-game-tabs {
+    gap:8px;
+}
+
+.cp-game-tabs a {
+    border-radius:999px;
+}
+
+.cp-game-tabs a.is-active {
+    background:linear-gradient(115deg,#6842c7,#a44ed5);
+    color:white;
+    box-shadow:0 4px 13px #6842c735;
+}
+
+.cp-game-progress span {
+    background:linear-gradient(90deg,#16a7a2,#7961df,#d45aa9);
+}
+
+.cp-game-badges {
+    grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+    gap:12px;
+}
+
+.cp-game-badge {
+    flex-direction:column;
+    align-items:flex-start;
+    padding:15px;
+    background:linear-gradient(145deg,#f4f0ff,#fff);
+    border-color:#e0d8f4;
+    opacity:.85;
+    gap:6px;
+}
+
+.cp-game-badge.is-unlocked {
+    background:radial-gradient(circle at 90% 0,#f5d9ff,transparent 42%),linear-gradient(135deg,#fff3d3,#fff 62%,#e9f9f3);
+    border-color:#e8c989;
+    color:#5f3b6d;
+    opacity:1;
+    box-shadow:0 5px 16px #8c58a31c;
+}
+
+.cp-game-badge-icon,.cp-game-badge.is-unlocked .cp-game-badge-icon {
+    width:56px;
+    height:56px;
+    flex:0 0 56px;
+    border-radius:16px;
+    background:radial-gradient(circle,#fff,#e5dafb);
+}
+
+.cp-game-badge-icon img {
+    width:49px;
+    height:49px;
+    object-fit:contain;
+}
+
+.cp-game-badge strong {
+    font-size:1rem;
+}
+
+.cp-game-badge small {
+    line-height:1.4;
+}
+
+.cp-game-rewards {
+    border-radius:18px;
+    padding:16px;
+    background:linear-gradient(130deg,#f2eaff,#e6f8f3);
+    border:1px solid #ddd5f0;
+}
+
+.cp-nav-earned-badges img {
+    filter:drop-shadow(0 2px 3px #603da344);
+}
+
+.cp-shop-hero {
+    background:radial-gradient(ellipse at 90% 0,#a35dd7 0,transparent 42%),radial-gradient(ellipse at 15% 120%,#148d91,transparent 50%),linear-gradient(120deg,#21173d,#45317a)!important;
+}
+
+.cp-shop-card--bronze .cp-shop-preview {
+    background:radial-gradient(circle,#fff5e3,#f6d8ba);
+}
+
+.cp-shop-card--silver .cp-shop-preview {
+    background:radial-gradient(circle,#fff,#d9e6f3);
+}
+
+.cp-shop-card--gold .cp-shop-preview {
+    background:radial-gradient(circle,#fffbe2,#f6d79b);
+}
+
+.cp-shop-card--legendary .cp-shop-preview {
+    background:radial-gradient(circle,#fdf6ff,#cbb5f6);
+}
+
+.cp-shop-card--mythic .cp-shop-preview {
+    background:radial-gradient(circle,#fff6d5,#e9b5ef);
+}
+
+.cp-shop-card form button.cp-btn--primary {
+    background:linear-gradient(110deg,#6541bd,#9149ce);
+    border-color:transparent;
+    color:#fff;
+}
+
+@media(max-width:560px) {
+    .cp-game-header {
+        flex-wrap:wrap;
+    }
+    .cp-game-badges {
+        grid-template-columns:1fr 1fr;
+    }
+    .cp-game-badge {
+        padding:10px;
+    }
+}

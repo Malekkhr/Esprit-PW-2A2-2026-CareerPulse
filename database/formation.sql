@@ -457,3 +457,37 @@ CREATE TABLE IF NOT EXISTS application_events (
     CONSTRAINT fk_event_application FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE,
     CONSTRAINT fk_event_author      FOREIGN KEY (author_id)      REFERENCES users(id)        ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Badges personnalisés créés dans le centre de gamification.
+CREATE TABLE IF NOT EXISTS reward_custom_badges (
+    badge_key VARCHAR(40) NOT NULL PRIMARY KEY,
+    name VARCHAR(80) NOT NULL,
+    description VARCHAR(180) NOT NULL,
+    icon VARCHAR(80) NOT NULL,
+    rarity ENUM('bronze','silver','gold','legendary') NOT NULL,
+    criteria_type ENUM('manual','courses','points') NOT NULL DEFAULT 'manual',
+    criteria_value SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Catalogue configurable de la boutique.
+CREATE TABLE IF NOT EXISTS reward_shop_catalog (
+    item_key VARCHAR(48) NOT NULL PRIMARY KEY,
+    item_type ENUM('avatar','frame') NOT NULL,
+    name VARCHAR(80) NOT NULL,
+    description VARCHAR(180) NOT NULL,
+    points INT UNSIGNED NOT NULL,
+    rarity ENUM('bronze','silver','gold','legendary','mythic') NOT NULL,
+    asset VARCHAR(180) NOT NULL,
+    frame_style VARCHAR(48) NOT NULL DEFAULT 'frame-leaf',
+    enabled TINYINT(1) NOT NULL DEFAULT 1,
+    featured TINYINT(1) NOT NULL DEFAULT 0,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- Thème visuel de la boutique
+CREATE TABLE IF NOT EXISTS reward_shop_theme (
+    id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+    theme_key VARCHAR(32) NOT NULL DEFAULT 'aurora'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

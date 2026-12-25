@@ -279,3 +279,13 @@ input.is-invalid, select.is-invalid, textarea.is-invalid { border-color: #b42318
 .adm-bell .adm-notif-badge { position: absolute; top: -8px; right: -8px; margin: 0; }
 @keyframes adm-ring { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-14deg); } 50% { transform: rotate(8deg); } }
 @media (prefers-reduced-motion: reduce) { .adm-requests--alert .adm-requests__bell { animation: none; } }
+
+.gm-badge-builder { margin-bottom: 20px; }
+.gm-builder-form { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 15px; padding: 20px; border: 1px solid #e8dfc4; border-radius: 16px; background: linear-gradient(135deg,#f4f9f4,#fff8e8); }
+.gm-builder-form label { display: grid; gap: 7px; color: #475467; font-weight: 700; font-size: 12px; }
+.gm-builder-form input, .gm-builder-form select { width: 100%; min-width: 0; }
+.gm-builder-footer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #667085; font-size: 12px; }
+.dark .gm-builder-form { background: #101828; border-color: #344054; }
+.dark .gm-builder-form label { color: #d0d5dd; }
+@media (max-width: 900px) { .gm-builder-form { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .gm-builder-form { grid-template-columns: 1fr; } .gm-builder-footer { align-items: stretch; flex-direction: column; } }

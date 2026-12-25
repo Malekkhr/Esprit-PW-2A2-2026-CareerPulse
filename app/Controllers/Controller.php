@@ -27,8 +27,9 @@ abstract class Controller
                 $stmt = \CareerPulse\Database::getConnexion()->prepare('SELECT badge_key FROM user_badges WHERE user_id = :user_id');
                 $stmt->execute(['user_id' => (int) $_SESSION['user_id']]);
                 $earnedKeys = array_fill_keys(array_map('strval', $stmt->fetchAll(\PDO::FETCH_COLUMN)), true);
+                $custom = \CareerPulse\Database::getConnexion()->query('SELECT badge_key AS `key`, name, description, icon, rarity FROM reward_custom_badges')->fetchAll();
                 $data['navEarnedBadges'] = array_values(array_filter(
-                    \CareerPulse\RewardsCatalog::BADGES,
+                    array_merge(\CareerPulse\RewardsCatalog::BADGES, $custom),
                     static fn(array $badge): bool => isset($earnedKeys[$badge['key']])
                 ));
             } catch (\PDOException $e) {
@@ -38,6 +39,15 @@ abstract class Controller
             $data['navEarnedBadges'] = [];
         }
 
+        if ($area === 'front' && isset($data['rewardLoadout'])) {
+            $data['rewardLoadout']['frame_style'] = 'frame-none';
+            foreach (\CareerPulse\Controllers\RewardShopCatalog::all(\CareerPulse\Database::getConnexion(), true) as $item) {
+                if ($item['type'] === 'frame' && $item['key'] === $data['rewardLoadout']['frame_key']) {
+                    $data['rewardLoadout']['frame_style'] = $item['frame_style'];
+                    break;
+                }
+            }
+        }
         extract($data, EXTR_SKIP);
 
         ob_start();

@@ -31,13 +31,13 @@
 
         <aside class="cp-panel cp-profile-side">
             <div class="cp-profile-appearance">
-                <div class="cp-game-avatar cp-frame--<?= e($rewardLoadout['frame_key']) ?>"><img src="<?= e($activeAvatarAsset) ?>" alt="Avatar de <?= e($user->getUsername()) ?>"></div>
+                <div class="cp-game-avatar cp-frame--<?= e($rewardLoadout['frame_style'] ?? $rewardLoadout['frame_key']) ?>"><img src="<?= e($activeAvatarAsset) ?>" alt="Avatar de <?= e($user->getUsername()) ?>"></div>
                 <div class="cp-profile-identity">
                     <strong><?= e($user->getUsername()) ?></strong>
                     <?php if (!empty($ownedRewardBadges)): ?>
                         <span class="cp-profile-identity__badges" aria-label="Badges de <?= e($user->getUsername()) ?>">
                             <?php foreach ($ownedRewardBadges as $ownedBadge): ?>
-                                <img src="app/Views/assets/front/img/badges/<?= e($ownedBadge['icon']) ?>" alt="<?= e($ownedBadge['name']) ?>" title="<?= e($ownedBadge['name']) ?>">
+                                <img src="<?= e(\CareerPulse\BadgeStudio::image($ownedBadge['icon'])) ?>" alt="<?= e($ownedBadge['name']) ?>" title="<?= e($ownedBadge['name']) ?>">
                             <?php endforeach; ?>
                         </span>
                     <?php endif; ?>
@@ -63,7 +63,7 @@
                                 </form>
                             <?php else: ?>
                                 <div class="cp-profile-badge" title="<?= e($ownedBadge['description']) ?>">
-                                    <img src="app/Views/assets/front/img/badges/<?= e($ownedBadge['icon']) ?>" alt="">
+                                    <img src="<?= e(\CareerPulse\BadgeStudio::image($ownedBadge['icon'])) ?>" alt="">
                                     <span><strong><?= e($ownedBadge['name']) ?></strong><small class="cp-rarity cp-rarity--<?= e($ownedBadge['rarity']) ?>"><?= e(\CareerPulse\RewardsCatalog::RARITIES[$ownedBadge['rarity']]['label']) ?></small></span>
                                 </div>
                             <?php endif; ?>

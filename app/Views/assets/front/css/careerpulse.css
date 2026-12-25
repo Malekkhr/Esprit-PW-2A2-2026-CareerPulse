@@ -989,8 +989,8 @@ textarea.cp-input { resize: vertical; }
 .cp-rarity--bronze { border-color: #b87842; background: #fff3e7; color: #855027; }
 .cp-rarity--silver { border-color: #9ba6b4; background: #f2f5f8; color: #526173; }
 .cp-rarity--gold { border-color: #d8a42d; background: #fff8df; color: #84600a; }
-.cp-rarity--legendary { border-color: #8d6fd1; background: linear-gradient(110deg,#f4edff,#fff4dc); color: #6948a6; }
-.cp-rarity--mythic { border-color: #8a45bf; background: linear-gradient(110deg,#f3e5ff,#fff0cd 58%,#ffe2ed); color: #67308d; box-shadow: 0 0 12px rgba(154,82,205,.2); }
+.cp-rarity--legendary { border-color: #7e9d82; background: linear-gradient(110deg,#e7eee8,#fff8df); color: #1f3d2b; }
+.cp-rarity--mythic { border-color: #c99a28; background: linear-gradient(110deg,#fff5d9,#f3f7f3 58%,#e2ece4); color: #173523; box-shadow: 0 0 12px rgba(217,165,49,.2); }
 .cp-game-avatar { position: relative; display: grid; flex: 0 0 76px; width: 76px; height: 76px; place-items: center; border: 3px solid #dfe9e0; border-radius: 50%; background: #f3f7f3; box-shadow: 0 5px 18px rgba(31,61,43,.12); }
 .cp-game-avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .cp-frame--frame-leaf { border-color: #4d9973; box-shadow: 0 0 0 4px #e4f2e8, 0 5px 18px rgba(31,61,43,.14); }
@@ -1013,8 +1013,8 @@ textarea.cp-input { resize: vertical; }
 .cp-shop-section h4 { margin: 0 0 10px; color: var(--cp-ink); }
 .cp-shop-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(175px,1fr)); gap: 12px; }
 .cp-shop-card { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; padding: 14px; border: 1px solid var(--cp-border); border-radius: 16px; background: #fff; box-shadow: 0 5px 16px rgba(20,40,28,.04); }
-.cp-shop-card--legendary { border-color: #c6b5ed; background: linear-gradient(150deg,#fff,#fbf8ff); }
-.cp-shop-card--mythic { border-color: #bd8ad1; background: linear-gradient(145deg,#fff9e8,#fff 38%,#f8ecff); box-shadow: 0 8px 24px rgba(130,71,155,.12); }
+.cp-shop-card--legendary { border-color: #cfb76b; background: linear-gradient(150deg,#fffdf7,#f6f8f4); }
+.cp-shop-card--mythic { border-color: #b6c9b8; background: linear-gradient(145deg,#fff9e8,#fff 38%,#edf4ee); box-shadow: 0 8px 24px rgba(31,61,43,.12); }
 .cp-shop-preview { display: grid; width: 100%; height: 112px; place-items: center; overflow: hidden; border-radius: 13px; background: radial-gradient(circle,#f5f6f3,#e9eee8); }
 .cp-shop-preview img { width: 92px; height: 92px; object-fit: contain; }
 .cp-shop-frame-preview { border: 3px solid #dfe9e0; }
@@ -1032,14 +1032,14 @@ textarea.cp-input { resize: vertical; }
 .cp-profile-identity__badges img { width: 25px; height: 25px; object-fit: contain; }
 .cp-profile-appearance small { margin: 2px 0 5px; color: var(--cp-muted); font-size: .76rem; }
 .cp-profile-appearance a { font-size: .77rem; font-weight: 800; }
-.cp-profile-token { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 18px; padding: 10px; border: 1px solid #d6b5e3; border-radius: 14px; background: linear-gradient(105deg,#f7eaff,#fff 56%,#fff8e7); }
+.cp-profile-token { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 18px; padding: 10px; border: 1px solid #e3cf95; border-radius: 14px; background: linear-gradient(105deg,#fff7df,#fff 56%,#f2f6f1); }
 .cp-profile-token__trigger { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .cp-profile-token__art { width: 58px; height: 42px; flex: 0 0 58px; border-radius: 8px; object-fit: cover; }
 .cp-profile-token__trigger > span:first-of-type,.cp-profile-token--active > span { flex: 1; min-width: 0; }
 .cp-profile-token strong,.cp-profile-token small { display: block; }
 .cp-profile-token strong { color: var(--primary); font-size: .82rem; }
 .cp-profile-token small { margin-top: 2px; color: var(--cp-muted); font-size: .7rem; line-height: 1.35; }
-.cp-profile-token__hint { margin-left: auto; color: #8053a3; font-size: .72rem; font-weight: 850; white-space: nowrap; }
+.cp-profile-token__hint { margin-left: auto; color: #80600e; font-size: .72rem; font-weight: 850; white-space: nowrap; }
 .cp-profile-token.is-activating { animation: cp-profile-token-glow .72s ease-out both; }
 .cp-profile-token.is-activating .cp-profile-token__art { animation: cp-profile-token-spin .72s cubic-bezier(.2,.8,.3,1) both; }
 .cp-profile-token--active { cursor: default; border-color: #e5c36e; background: linear-gradient(105deg,#fff8df,#fff 56%,#fff4ce); }
@@ -1084,7 +1084,7 @@ textarea.cp-input { resize: vertical; }
 /* Pass boutique légendaire : accès gratuit temporaire et révélation animée. */
 .cp-shop-pass { display: flex; align-items: center; gap: 15px; margin: 2px 0 18px; padding: 13px 16px; border: 1px solid #ead29a; border-radius: 17px; background: linear-gradient(110deg,#fff9e8,#fff,#fff3d3); box-shadow: 0 8px 24px rgba(159,113,24,.1); }
 .cp-shop-pass--active { border-color: #d9a532; background: linear-gradient(110deg,#fff2c9,#fffdf5 58%,#f8e2a8); box-shadow: 0 8px 26px rgba(197,139,24,.17); }
-.cp-shop-pass--pending { border-color: #bd8ad1; background: linear-gradient(110deg,#f7eaff,#fff 55%,#fff6dc); box-shadow: 0 8px 26px rgba(130,71,155,.14); }
+.cp-shop-pass--pending { border-color: #d7c27b; background: linear-gradient(110deg,#fff7dc,#fff 55%,#edf4ee); box-shadow: 0 8px 26px rgba(31,61,43,.12); }
 .cp-shop-pass > img { width: 98px; height: 68px; flex: 0 0 98px; border-radius: 11px; object-fit: cover; box-shadow: 0 4px 14px rgba(146,94,4,.19); }
 .cp-shop-pass > div { flex: 1; min-width: 0; }
 .cp-shop-pass__eyebrow { display: block; margin-bottom: 3px; color: #956511; font-size: .65rem; font-weight: 950; letter-spacing: .13em; }

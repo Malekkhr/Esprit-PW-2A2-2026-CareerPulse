@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 150" role="img" aria-label="Coffre mystère">
+<defs><linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#fff6b3"/><stop offset=".38" stop-color="#f3ba48"/><stop offset=".7" stop-color="#b96b20"/><stop offset="1" stop-color="#ffe394"/></linearGradient><linearGradient id="body" x2="1" y2="1"><stop stop-color="#c77bee"/><stop offset=".48" stop-color="#7639b9"/><stop offset="1" stop-color="#342268"/></linearGradient><radialGradient id="glow"><stop stop-color="#ffe99a" stop-opacity=".9"/><stop offset="1" stop-color="#e1a2ff" stop-opacity="0"/></radialGradient></defs>
+<circle cx="90" cy="75" r="73" fill="url(#glow)"/><ellipse cx="91" cy="132" rx="60" ry="8" fill="#291849" opacity=".25"/>
+<path d="M32 70 139 59l13 18-9 43-93 14-18-15z" fill="url(#body)" stroke="#48236d" stroke-width="2"/>
+<path d="M32 70c0-31 15-43 46-48l40-5c23 1 34 15 34 42l-13 16-107 8z" fill="url(#body)" stroke="#48236d" stroke-width="2"/>
+<path d="m32 70 107-12 13 5-13 14-107 9z" fill="url(#gold)" stroke="#9d5820" stroke-width="2"/>
+<path d="m48 29 12-4c-9 13-13 28-13 49l8 53-11 3-9-50c0-24 4-39 13-51zm70-12 12 5c-5 12-6 26-4 42l9 57-11 2-11-54c-2-22-1-38 5-52z" fill="url(#gold)" stroke="#9d5820" stroke-width="1.5"/>
+<path d="m72 73 23-3 5 20-23 4z" fill="url(#gold)" stroke="#8b4b20" stroke-width="2"/><path d="M85 78a5 5 0 1 0 5 5l-1 7-5 1 1-8a5 5 0 0 1 0-5z" fill="#63305a"/>
+<g fill="#fff3b3"><path d="m22 36 3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path d="m151 22 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="m164 91 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
+</svg>
