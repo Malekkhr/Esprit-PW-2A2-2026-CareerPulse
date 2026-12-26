@@ -7,6 +7,7 @@ use CareerPulse\BadgeStudio;
 use CareerPulse\Controllers\CatalogQueries;
 use CareerPulse\Controllers\RewardShopCatalog;
 use CareerPulse\Controllers\RewardShopPassService;
+use CareerPulse\Controllers\RewardNotifications;
 use CareerPulse\Controllers\ShopTheme;
 use CareerPulse\RewardsCatalog;
 
@@ -254,6 +255,7 @@ final class GamificationController extends AdminController
 
         try {
             $this->db->beginTransaction();
+            $beforeRanking = $decision === 'approve' ? RewardNotifications::snapshotForChange($this->db) : null;
             $stmt = $this->db->prepare(
                 'SELECT id, user_id, course_id, status, mime_type FROM course_completion_submissions WHERE id = :id FOR UPDATE'
             );
@@ -278,6 +280,9 @@ final class GamificationController extends AdminController
                 );
                 $completion->execute(['user_id' => $userId, 'course_id' => $courseId]);
                 $firstCompletion = $completion->rowCount() === 1;
+                if ($firstCompletion) {
+                    RewardNotifications::recordOvertakes($this->db, $userId, $beforeRanking);
+                }
                 $this->grantBadge($userId, $badgeKey, 'Badge attribué après validation de la preuve de formation.');
                 $this->grantEligibleCoupons($userId, $this->fetchRewardLifetimePoints($userId));
                 $wonShopPass = $firstCompletion
@@ -354,9 +359,7 @@ final class GamificationController extends AdminController
 
     private function grantBadge(int $userId, string $badgeKey, string $reason): void
     {
-        $insert = $this->db->prepare('INSERT IGNORE INTO user_badges (user_id, badge_key) VALUES (:user_id, :badge_key)');
-        $insert->execute(['user_id' => $userId, 'badge_key' => $badgeKey]);
-        if ($insert->rowCount() === 0) {
+        if (!RewardNotifications::awardBadge($this->db, $userId, $badgeKey)) {
             return;
         }
         $audit = $this->db->prepare(
@@ -433,6 +436,7 @@ final class GamificationController extends AdminController
         }
         $this->db->beginTransaction();
         try {
+            $beforeRanking = RewardNotifications::snapshotForChange($this->db);
             $student = $this->lockStudent($userId);
             if ($student === null) {
                 $this->db->rollBack();
@@ -458,6 +462,7 @@ final class GamificationController extends AdminController
                 'delta' => $delta,
                 'reason' => $reason,
             ]);
+            RewardNotifications::recordOvertakes($this->db, $userId, $beforeRanking);
             $newCoupons = $delta > 0
                 ? $this->grantEligibleCoupons($userId, $this->fetchRewardLifetimePoints($userId))
                 : 0;

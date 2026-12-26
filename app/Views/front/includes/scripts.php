@@ -5,3 +5,4 @@
     <?= $extraScripts ?>
 <?php endif; ?>
 <script src="app/Views/assets/shared/applications.js" defer></script>
+<script src="app/Views/assets/front/js/reward-notifications.js?v=1" defer></script>

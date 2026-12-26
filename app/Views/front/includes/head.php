@@ -20,3 +20,5 @@
 <link rel="stylesheet" href="app/Views/assets/front/css/shop-redesign.css?v=2">
 
 <link rel="stylesheet" href="app/Views/assets/front/css/trophies-chests.css?v=5">
+<link rel="stylesheet" href="app/Views/assets/front/css/student-ranking.css?v=1">
+<link rel="stylesheet" href="app/Views/assets/front/css/reward-notifications.css?v=1">

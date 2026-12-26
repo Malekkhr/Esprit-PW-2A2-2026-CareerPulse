@@ -6,6 +6,7 @@ use CareerPulse\Controllers\ApplicationController;
 use CareerPulse\Controllers\AuthController;
 use CareerPulse\Controllers\CourseController;
 use CareerPulse\Controllers\HomeController;
+use CareerPulse\Controllers\NotificationController;
 use CareerPulse\Controllers\OfferController;
 use CareerPulse\Controllers\ProfileController;
 use CareerPulse\Controllers\QuizController;
@@ -30,6 +31,9 @@ return [
     'logout'       => [AuthController::class, 'logout'],
     'dashboard'    => [AuthController::class, 'dashboard'],
     'profile'      => [ProfileController::class, 'index'],
+    'notifications' => [NotificationController::class, 'index'],
+    'notifications/read-all' => [NotificationController::class, 'readAll'],
+    'notifications/count' => [NotificationController::class, 'count'],
     'quiz'         => [QuizController::class, 'index'], // quiz de placement obligatoire après l’inscription
     'quiz/result'  => [QuizController::class, 'result'],
 

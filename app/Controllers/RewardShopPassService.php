@@ -34,8 +34,7 @@ final class RewardShopPassService
              VALUES (:user_id, :submission_id, '1970-01-01 00:00:00')"
         );
         $grant->execute(['user_id' => $userId, 'submission_id' => $submissionId]);
-        $badge = $db->prepare('INSERT IGNORE INTO user_badges (user_id, badge_key) VALUES (:user_id, :badge_key)');
-        $badge->execute(['user_id' => $userId, 'badge_key' => 'secret_shop_pass']);
+        RewardNotifications::awardBadge($db, $userId, 'secret_shop_pass');
         return true;
     }
 

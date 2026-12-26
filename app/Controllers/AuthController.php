@@ -779,6 +779,9 @@ final class AuthController extends DatabaseController
             'completedCount' => $completedCount,
             'rewardPoints' => $rewardPoints,
             'rewardLifetimePoints' => $rewardLifetimePoints,
+            'studentRanking' => $user->getRole() === 'user' && ($_GET['tab'] ?? '') === 'ranking'
+                ? $this->fetchStudentRanking($userId)
+                : null,
             'currentRewardLevel' => $currentRewardLevel,
             'nextRewardLevel' => $nextRewardLevel,
             'rewardProgress' => $rewardProgress,
@@ -796,7 +799,7 @@ final class AuthController extends DatabaseController
             'purchasedShopItemKeys' => $purchasedShopItemKeys,
             'rewardLoadout' => $rewardLoadout,
             'activeAvatarAsset' => $activeAvatarAsset,
-            'activeRewardTab' => in_array(($_GET['tab'] ?? ''), ['shop','trophies'], true) ? $_GET['tab'] : 'progress',
+            'activeRewardTab' => in_array(($_GET['tab'] ?? ''), ['shop','trophies','ranking'], true) ? $_GET['tab'] : 'progress',
             'chestAvailable' => count(array_filter($shopItems, static fn(array $item): bool => !$item['owned'])),
             'chestPrice' => 200,
         ]);

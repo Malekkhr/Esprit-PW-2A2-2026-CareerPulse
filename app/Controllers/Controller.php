@@ -22,6 +22,13 @@ abstract class Controller
      */
     protected function render(string $area, string $view, string $title, string $currentPage, array $data = [], ?string $scriptsView = null): void
     {
+        $data['notificationUnread'] = 0;
+        if ($area === 'front' && !empty($_SESSION['user_id']) && ($_SESSION['role'] ?? '') === 'user') {
+            $data['notificationUnread'] = RewardNotifications::unreadCount(
+                \CareerPulse\Database::getConnexion(),
+                (int) $_SESSION['user_id']
+            );
+        }
         if ($area === 'front' && !empty($_SESSION['user_id'])) {
             try {
                 $stmt = \CareerPulse\Database::getConnexion()->prepare('SELECT badge_key FROM user_badges WHERE user_id = :user_id');
