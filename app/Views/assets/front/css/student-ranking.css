@@ -1,0 +1,67 @@
+.cp-ranking {
+    margin-top: 20px;
+    color: #18392b;
+}
+.cp-ranking-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 24px;
+    border: 1px solid #d9e5db;
+    border-radius: 20px;
+    background: linear-gradient(120deg, #eef5ed, #fff5df);
+}
+.cp-ranking-kicker {
+    margin: 0 0 8px;
+    color: #805712;
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+.cp-ranking-hero h3, .cp-ranking-heading h4 { margin: 0; }
+.cp-ranking-hero p:last-child { margin: 8px 0 0; color: #4d6458; }
+.cp-ranking-personal {
+    display: grid;
+    min-width: 112px;
+    gap: 3px;
+    padding: 12px 18px;
+    text-align: center;
+    background: #203f30;
+    color: #fff;
+    border-radius: 15px;
+}
+.cp-ranking-personal strong { font-size: 1.8rem; color: #ffcf67; }
+.cp-ranking-personal small { color: #e2eee4; }
+.cp-ranking-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 22px 0 10px;
+}
+.cp-ranking-heading span, .cp-ranking-note { color: #52675b; font-size: .9rem; }
+.cp-ranking-table-wrap { overflow-x: auto; border: 1px solid #dbe5db; border-radius: 15px; }
+.cp-ranking-table { width: 100%; border-collapse: collapse; text-align: left; }
+.cp-ranking-table th, .cp-ranking-table td { padding: 12px 16px; }
+.cp-ranking-table th { background: #eaf1e9; color: #34513f; font-size: .85rem; }
+.cp-ranking-table td { border-top: 1px solid #e1e9e1; }
+.cp-ranking-table tr.is-me { background: #fff3d7; }
+.cp-ranking-rank, .cp-ranking-you {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 20px;
+    background: #e7eee7;
+    font-weight: 700;
+}
+.cp-ranking-rank--1 { background: #ffe1a0; color: #654000; }
+.cp-ranking-rank--2 { background: #dce5eb; color: #304456; }
+.cp-ranking-rank--3 { background: #f1d5bd; color: #754624; }
+.cp-ranking-you { font-size: .75rem; background: #244634; color: #fff; }
+.cp-ranking-empty { padding: 18px; background: #eef4ed; border-radius: 12px; }
+.cp-ranking-note { margin: 12px 0 0; line-height: 1.5; }
+@media (max-width: 600px) {
+    .cp-ranking-hero { align-items: stretch; flex-direction: column; padding: 16px; }
+    .cp-ranking-table th, .cp-ranking-table td { padding: 10px 8px; }
+}

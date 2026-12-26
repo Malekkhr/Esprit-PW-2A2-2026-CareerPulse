@@ -37,6 +37,7 @@
                 <nav class="cp-game-tabs" aria-label="Récompenses">
                     <a href="<?= e(route('dashboard', ['tab' => 'progress'])) ?>" class="<?= $activeRewardTab === 'progress' ? 'is-active' : '' ?>" <?= $activeRewardTab === 'progress' ? 'aria-current="page"' : '' ?>>Mon parcours</a>
                     <a href="<?= e(route('dashboard', ['tab' => 'trophies'])) ?>" class="<?= $activeRewardTab === 'trophies' ? 'is-active' : '' ?>" <?= $activeRewardTab === 'trophies' ? 'aria-current="page"' : '' ?>>🏆 Salle des trophées</a>
+                    <a href="<?= e(route('dashboard', ['tab' => 'ranking'])) ?>" class="<?= $activeRewardTab === 'ranking' ? 'is-active' : '' ?>" <?= $activeRewardTab === 'ranking' ? 'aria-current="page"' : '' ?>>Classement</a>
                     <a href="<?= e(route('dashboard', ['tab' => 'shop'])) ?>" class="<?= $activeRewardTab === 'shop' ? 'is-active' : '' ?>" <?= $activeRewardTab === 'shop' ? 'aria-current="page"' : '' ?>>Boutique <span><?= (int) $rewardPoints ?> pts</span></a>
                 </nav>
 
@@ -103,6 +104,8 @@
                             <article class="tc-trophy"><div class="tc-trophy-art"><img src="<?= e(\CareerPulse\BadgeStudio::image($trophy['icon'])) ?>" alt=""></div><span class="cp-rarity cp-rarity--<?= e($trophy['rarity']) ?>"><?= e(\CareerPulse\RewardsCatalog::RARITIES[$trophy['rarity']]['label']) ?></span><h4><?= e($trophy['name']) ?></h4><p><?= e($trophy['description']) ?></p></article>
                         <?php endforeach; ?></div><?php endif; ?>
                     </section>
+                <?php elseif ($activeRewardTab === 'ranking'): ?>
+                    <?php require __DIR__ . '/ranking.php'; ?>
                 <?php else: ?>
                     <div class="st-shop st-shop-v3" style="<?= e(\CareerPulse\Controllers\ShopTheme::css($shopTheme)) ?>"><div class="cp-shop-hero">
                         <div class="cp-shop-hero__copy"><p class="cp-eyebrow">✦ CAREERPULSE · COLLECTION</p><h3>La boutique</h3><p>Explore les collections et crée ton identité avec tes récompenses.</p><a class="st-hero-link" href="#shop-avatars">Explorer les collections ↓</a></div>

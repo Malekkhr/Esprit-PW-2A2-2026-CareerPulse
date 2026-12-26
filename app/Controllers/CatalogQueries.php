@@ -131,6 +131,53 @@ trait CatalogQueries
         return max(0, (int) $stmt->fetchColumn());
     }
 
+    /** Classement selon les points de progression, indépendamment des achats en boutique. */
+    private function fetchStudentRanking(int $currentUserId): array
+    {
+        $students = $this->db->query(
+            "SELECT u.id, u.username,
+                GREATEST(0, COALESCE(c.points, 0) + COALESCE(a.points, 0)) AS points
+             FROM users u
+             LEFT JOIN (
+                SELECT user_id, SUM(points_awarded) AS points
+                FROM course_completions GROUP BY user_id
+             ) c ON c.user_id = u.id
+             LEFT JOIN (
+                SELECT user_id, SUM(delta_points) AS points
+                FROM reward_point_adjustments GROUP BY user_id
+             ) a ON a.user_id = u.id
+             WHERE u.role = 'user' AND u.status = 'active'
+             ORDER BY points DESC, u.username ASC, u.id ASC"
+        )->fetchAll();
+
+        $top = [];
+        $current = null;
+        $previousPoints = null;
+        $rank = 0;
+        foreach ($students as $index => $student) {
+            $points = (int) $student['points'];
+            // Deux étudiants avec le même score partagent le même rang.
+            if ($previousPoints === null || $points !== $previousPoints) {
+                $rank = $index + 1;
+            }
+            $previousPoints = $points;
+            $entry = [
+                'id' => (int) $student['id'],
+                'username' => $student['username'],
+                'points' => $points,
+                'rank' => $rank,
+            ];
+            if ($index < 20) {
+                $top[] = $entry;
+            }
+            if ($entry['id'] === $currentUserId) {
+                $current = $entry;
+            }
+        }
+
+        return ['top' => $top, 'current' => $current, 'total' => count($students)];
+    }
+
     /** Catalogue de départ et badges créés dans le backoffice. */
     private function rewardBadgeCatalog(): array
     {
