@@ -215,6 +215,18 @@ CREATE TABLE IF NOT EXISTS user_badges (
     CONSTRAINT fk_user_badge_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Notifications personnelles de gamification.
+CREATE TABLE IF NOT EXISTS reward_notifications (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT UNSIGNED NOT NULL,
+    kind       ENUM('badge','overtaken') NOT NULL,
+    message    VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    read_at    DATETIME NULL,
+    KEY idx_reward_notification_user (user_id, read_at, id),
+    CONSTRAINT fk_reward_notification_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS reward_redemptions (
     coupon_id   INT UNSIGNED NOT NULL PRIMARY KEY,
     redeemed_by INT UNSIGNED NOT NULL,

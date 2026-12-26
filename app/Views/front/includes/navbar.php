@@ -16,6 +16,15 @@ $isAdmin = $isLoggedIn && ($_SESSION['role'] ?? '') === 'admin';
             <a href="<?= e(route('courses')) ?>" class="cp-nav-link <?= $currentPage === 'courses' ? 'active' : '' ?>">Formations &amp; Catégories</a>
             <a href="<?= e(route('offers')) ?>" class="cp-nav-link <?= $currentPage === 'offers' ? 'active' : '' ?>">Offres &amp; Stages</a>
             <?php if ($isLoggedIn): ?>
+                <?php if (!$isAdmin): ?>
+                    <a class="cp-notification-link" href="<?= e(route('notifications')) ?>"
+                       data-notification-count="<?= (int) $notificationUnread ?>"
+                       data-count-url="<?= e(route('notifications/count')) ?>"
+                       aria-label="Mes notifications">
+                        <span aria-hidden="true">🔔</span><span class="cp-notification-label">Notifications</span>
+                        <span class="cp-notification-count" <?= $notificationUnread === 0 ? 'hidden' : '' ?>><?= (int) $notificationUnread ?></span>
+                    </a>
+                <?php endif; ?>
                 <a href="<?= e(route('dashboard')) ?>" class="cp-nav-link <?= $currentPage === 'dashboard' ? 'active' : '' ?>">Mon espace</a>
                 <?php if (!$isAdmin): ?><a href="<?= e(route('applications')) ?>" class="cp-nav-link <?= $currentPage === 'applications' ? 'active' : '' ?>">Mes candidatures</a><?php endif; ?>
                 <a href="<?= e(route('profile')) ?>" class="cp-nav-link <?= $currentPage === 'profile' ? 'active' : '' ?>">Mon profil</a>

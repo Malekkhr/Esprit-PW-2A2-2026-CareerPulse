@@ -192,12 +192,11 @@ trait CatalogQueries
         $count->execute(['id' => $userId]);
         $courses = (int) $count->fetchColumn();
         $points = $this->fetchRewardLifetimePoints($userId);
-        $insert = $this->db->prepare('INSERT IGNORE INTO user_badges (user_id, badge_key) VALUES (:id, :badge)');
         foreach ($this->rewardBadgeCatalog() as $badge) {
             $type = $badge['criteria_type'] ?? 'manual';
             $threshold = (int) ($badge['criteria_value'] ?? 0);
             if ($threshold > 0 && (($type === 'courses' && $courses >= $threshold) || ($type === 'points' && $points >= $threshold))) {
-                $insert->execute(['id' => $userId, 'badge' => $badge['key']]);
+                RewardNotifications::awardBadge($this->db, $userId, $badge['key']);
             }
         }
     }
