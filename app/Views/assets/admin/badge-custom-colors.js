@@ -7,7 +7,7 @@ document.querySelectorAll('.gs-badge-form').forEach(form => {
     let revision = 0;
     const update = async () => {
         const current = ++revision;
-        if (!form.elements.custom_colors.checked) return;
+        if (form.elements.keep_icon?.checked || !form.elements.custom_colors.checked) return;
         const symbol = form.querySelector('[name=badge_symbol]:checked').value;
         const main = form.elements.badge_main.value, accent = form.elements.badge_accent.value;
         try {
@@ -21,4 +21,5 @@ document.querySelectorAll('.gs-badge-form').forEach(form => {
     };
     form.addEventListener('input',update);
     form.addEventListener('change',update);
+    update();
 });

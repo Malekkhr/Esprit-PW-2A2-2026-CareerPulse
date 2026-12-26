@@ -1,3 +1,4 @@
+<div class="cp-gamification-admin">
 <section class="gs-hero">
     <div class="gs-hero-orbit" aria-hidden="true"><img src="app/Views/assets/front/img/badges/badge-studio-crown-violet.svg" alt=""></div>
     <div class="gs-hero-copy"><p class="gs-kicker">CAREERPULSE · CREATIVE STUDIO</p><h1>Centre de gamification</h1><p>Pilotez les récompenses, créez des badges et personnalisez la boutique étudiante.</p></div>
@@ -13,7 +14,7 @@
 
 <section class="adm-card gm-students-card">
     <div class="gm-section-heading">
-        <div><h2>Preuves à vérifier</h2><p class="adm-sub">Les points ne sont ajoutés qu’après validation. Choisissez aussi le badge à remettre à l’étudiant.</p></div>
+        <div><h2>Attestations à vérifier</h2><p class="adm-sub">Comparez chaque PDF au <a href="app/Views/assets/front/documents/certificat-modele.pdf" target="_blank" rel="noopener">modèle de référence</a>. Seuls le nom, la formation et la note peuvent varier. Validez avec un badge ou refusez avec un motif.</p></div>
         <span class="gm-collection-count"><?= count($pendingSubmissions) ?> en attente</span>
     </div>
     <div class="adm-table-wrap">
@@ -32,8 +33,9 @@
                             <?= csrf_input() ?><input type="hidden" name="action" value="review_submission"><input type="hidden" name="submission_id" value="<?= (int) $submission['id'] ?>"><input type="hidden" name="decision" value="approve">
                             <label class="sr-only" for="review-badge-<?= (int) $submission['id'] ?>">Badge après validation</label>
                             <select class="adm-select" id="review-badge-<?= (int) $submission['id'] ?>" name="badge_key" required><option value="">Choisir un badge</option><?php foreach ($badges as $badge): ?><option value="<?= e($badge['key']) ?>"><?= e($badge['name']) ?> · <?= e($rarities[$badge['rarity']]['label']) ?></option><?php endforeach; ?></select>
+                            <label><input type="checkbox" name="model_confirmed" value="1" required> J’ai comparé le PDF au modèle et vérifié le nom, la formation et la note.</label>
                             <label class="sr-only" for="review-note-<?= (int) $submission['id'] ?>">Note pour l’étudiant</label><input class="adm-input" id="review-note-<?= (int) $submission['id'] ?>" name="review_note" maxlength="250" placeholder="Note (facultative)">
-                            <button class="adm-btn adm-btn--primary" type="submit">Valider · +100 pts</button>
+                            <button class="adm-btn adm-btn--primary" type="submit">Valider et attribuer le badge</button>
                         </form>
                         <form method="post" action="<?= e(route('admin/gamification')) ?>" class="adm-game-review adm-game-review--reject">
                             <?= csrf_input() ?><input type="hidden" name="action" value="review_submission"><input type="hidden" name="submission_id" value="<?= (int) $submission['id'] ?>"><input type="hidden" name="decision" value="reject">
@@ -95,38 +97,58 @@
     <?php endforeach; ?>
     </div>
 </section>
+<?php
+$editingBadge = $editBadge !== null;
+$badgeSymbol = 'rocket';
+$badgeColor = 'violet';
+$badgeMain = '#9455ed';
+$badgeAccent = '#24304e';
+$customColors = false;
+if ($editingBadge && preg_match('/^badge-studio-([a-z]+)-([a-z]+)\.svg$/', $editBadge['icon'], $parts)) {
+    $badgeSymbol = $parts[1];
+    $badgeColor = $parts[2];
+} elseif ($editingBadge && preg_match('/^badge-custom-([a-z]+)-([0-9a-f]{6})-([0-9a-f]{6})\.svg$/i', $editBadge['icon'], $parts)) {
+    $badgeSymbol = $parts[1];
+    $badgeMain = '#' . $parts[2];
+    $badgeAccent = '#' . $parts[3];
+    $customColors = true;
+}
+?>
 <section class="adm-card gs-workshop" id="atelier-badges">
-    <div class="gs-section-title"><div><p class="gs-kicker">CRÉATION VISUELLE</p><h2>Atelier de badges</h2><p>Composez une médaille avec un symbole et une couleur. L’aperçu évolue en direct.</p></div><span class="gs-tag">✦ Studio</span></div>
+    <div class="gs-section-title"><div><p class="gs-kicker">CRÉATION VISUELLE</p><h2><?= $editingBadge ? 'Modifier le badge' : 'Atelier de badges' ?></h2><p>Composez une médaille avec un symbole et une couleur. Les attributions existantes sont conservées.</p></div><span class="gs-tag">✦ Studio</span></div>
     <form method="post" action="<?= e(route('admin/gamification')) ?>#atelier-badges" class="gs-badge-form">
-        <?= csrf_input() ?><input type="hidden" name="action" value="create_badge">
+        <?= csrf_input() ?><input type="hidden" name="action" value="<?= $editingBadge ? 'update_badge' : 'create_badge' ?>">
+        <?php if ($editingBadge): ?><input type="hidden" name="badge_key" value="<?= e($editBadge['key']) ?>"><?php endif; ?>
         <div class="gs-workbench">
-            <div class="gs-preview"><div class="gs-preview-halo"><img class="gs-badge-preview" src="app/Views/assets/front/img/badges/badge-studio-rocket-violet.svg" alt="Aperçu du badge"></div><span class="gs-preview-caption">APERÇU EN DIRECT</span><strong class="gs-preview-name">Nouveau badge</strong><small class="gs-preview-rarity">Bronze</small></div>
+            <div class="gs-preview"><div class="gs-preview-halo"><img class="gs-badge-preview" src="<?= e($editingBadge ? \CareerPulse\BadgeStudio::image($editBadge['icon']) : 'app/Views/assets/front/img/badges/badge-studio-rocket-violet.svg') ?>" <?= $editingBadge ? 'data-original-src="' . e(\CareerPulse\BadgeStudio::image($editBadge['icon'])) . '"' : '' ?> alt="Aperçu du badge"></div><span class="gs-preview-caption">APERÇU EN DIRECT</span><strong class="gs-preview-name"><?= e($editBadge['name'] ?? 'Nouveau badge') ?></strong><small class="gs-preview-rarity">Bronze</small></div>
             <div class="gs-controls">
+                <?php if ($editingBadge): ?><label><input type="checkbox" name="keep_icon" checked> Conserver le visuel actuel</label><?php endif; ?>
                 <fieldset class="gs-field"><legend>01 · Choisir le symbole</legend><div class="gs-symbols">
                     <?php foreach (\CareerPulse\BadgeStudio::SYMBOLS as $symbol => $label): ?>
-                    <label class="gs-symbol"><input type="radio" name="badge_symbol" value="<?= e($symbol) ?>" <?= $symbol === 'rocket' ? 'checked' : '' ?>><span><img src="app/Views/assets/front/img/badges/badge-studio-<?= e($symbol) ?>-violet.svg" alt=""><small><?= e($label) ?></small></span></label>
+                    <label class="gs-symbol"><input type="radio" name="badge_symbol" value="<?= e($symbol) ?>" <?= $symbol === $badgeSymbol ? 'checked' : '' ?>><span><img src="app/Views/assets/front/img/badges/badge-studio-<?= e($symbol) ?>-violet.svg" alt=""><small><?= e($label) ?></small></span></label>
                     <?php endforeach; ?>
                 </div></fieldset>
                 <fieldset class="gs-field"><legend>02 · Palette de couleurs</legend><div class="gs-colors">
                     <?php foreach (\CareerPulse\BadgeStudio::COLORS as $color => $label): ?>
-                    <label class="gs-color gs-color--<?= e($color) ?>"><input type="radio" name="badge_color" value="<?= e($color) ?>" <?= $color === 'violet' ? 'checked' : '' ?>><span><i></i><small><?= e($label) ?></small></span></label>
+                    <label class="gs-color gs-color--<?= e($color) ?>"><input type="radio" name="badge_color" value="<?= e($color) ?>" <?= $color === $badgeColor ? 'checked' : '' ?>><span><i></i><small><?= e($label) ?></small></span></label>
                     <?php endforeach; ?>
                 </div></fieldset>
                 <fieldset class="gs-custom-colors"><legend>03 · Couleurs personnalisées</legend>
-                    <label><input type="checkbox" name="custom_colors"> Utiliser mes couleurs</label>
-                    <label>Couleur principale <input type="color" name="badge_main" value="#9455ed"></label>
-                    <label>Détail du symbole <input type="color" name="badge_accent" value="#24304e"></label>
+                    <label><input type="checkbox" name="custom_colors" <?= $customColors ? 'checked' : '' ?>> Utiliser mes couleurs</label>
+                    <label>Couleur principale <input type="color" name="badge_main" value="<?= e($badgeMain) ?>"></label>
+                    <label>Détail du symbole <input type="color" name="badge_accent" value="<?= e($badgeAccent) ?>"></label>
                 </fieldset>
             </div>
         </div>
         <div class="gs-form-grid">
-            <label>Nom du badge<input class="adm-input" name="badge_name" minlength="3" maxlength="80" pattern="[\p{L}\p{N}][\p{L}\p{N}\p{M} '\u2019&\x2D]{2,79}" title="Utilise des lettres, des chiffres, des espaces, des tirets, des apostrophes et &. Les symboles comme /// et *** sont refusés." placeholder="Ex. Explorateur solaire" required><small>Les symboles comme /// ou *** ne sont pas acceptés.</small></label>
-            <label>Comment l’obtenir<input class="adm-input" name="badge_description" minlength="8" maxlength="180" placeholder="Ex. Terminer 8 formations" required></label>
-            <label>Rareté<select class="adm-select" name="rarity"><option value="bronze">Bronze</option><option value="silver">Argent</option><option value="gold">Or</option><option value="legendary">Légendaire</option></select></label>
-            <label>Règle de déblocage<select class="adm-select" name="criteria_type" id="gm-badge-criteria"><option value="manual">Attribution manuelle</option><option value="courses">Formations terminées</option><option value="points">Points cumulés</option></select></label>
-            <label>Seuil<input class="adm-input" name="criteria_value" type="number" min="1" max="1000" value="3" id="gm-badge-threshold" disabled></label>
+            <label>Nom du badge<input class="adm-input" name="badge_name" minlength="3" maxlength="80" value="<?= e($editBadge['name'] ?? '') ?>" placeholder="Ex. Explorateur solaire" aria-describedby="gm-badge-name-help gm-badge-name-error" required><small id="gm-badge-name-help">Utilise un nom complet, avec des lettres, chiffres, espaces, tirets, apostrophes ou &amp;.</small><small id="gm-badge-name-error" role="status" style="color:#b42318"></small></label>
+            <label>Comment l’obtenir<input class="adm-input" name="badge_description" minlength="8" maxlength="180" value="<?= e($editBadge['description'] ?? '') ?>" placeholder="Ex. Terminer 8 formations" required></label>
+            <label>Rareté<select class="adm-select" name="rarity"><?php foreach (['bronze' => 'Bronze', 'silver' => 'Argent', 'gold' => 'Or', 'legendary' => 'Légendaire'] as $value => $label): ?><option value="<?= e($value) ?>" <?= ($editBadge['rarity'] ?? 'bronze') === $value ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></label>
+            <label>Règle de déblocage<select class="adm-select" name="criteria_type" id="gm-badge-criteria"><?php foreach (['manual' => 'Attribution manuelle', 'courses' => 'Formations terminées', 'points' => 'Points cumulés'] as $value => $label): ?><option value="<?= e($value) ?>" <?= ($editBadge['criteria_type'] ?? 'manual') === $value ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></label>
+            <label>Seuil<input class="adm-input" name="criteria_value" type="number" min="1" max="1000" value="<?= (int) (($editBadge['criteria_value'] ?? $editBadge['required'] ?? 0) ?: 3) ?>" id="gm-badge-threshold" <?= ($editBadge['criteria_type'] ?? 'manual') === 'manual' ? 'disabled' : 'required' ?>></label>
         </div>
-        <div class="gs-form-footer"><span>Les badges automatiques sont attribués lorsque le seuil est atteint.</span><button class="gs-primary" type="submit">✦ Créer le badge</button></div>
+        <div class="gs-form-footer"><span>Les badges automatiques sont attribués lorsque le seuil est atteint.</span><button class="gs-primary" type="submit"><?= $editingBadge ? 'Enregistrer les modifications' : '✦ Créer le badge' ?></button>
+        <?php if ($editingBadge): ?><a class="adm-btn" href="<?= e(route('admin/gamification')) ?>#atelier-badges">Annuler</a><?php endif; ?></div>
     </form>
 </section>
 <section class="adm-card gm-badge-card" id="collection-badges">
@@ -143,6 +165,9 @@
                         <span>Token secret mythique · pass boutique gratuit pendant 7 jours après activation</span>
                     <?php else: ?>
                         <span><?php if (($badge['criteria_type'] ?? '') === 'courses'): ?>Déblocage après <?= (int) $badge['criteria_value'] ?> formation(s)<?php elseif (($badge['criteria_type'] ?? '') === 'points'): ?>Déblocage à <?= (int) $badge['criteria_value'] ?> points cumulés<?php elseif (isset($badge['criteria_type'])): ?>Attribution manuelle<?php else: ?>Attribué par l’admin après vérification · repère : <?= (int) ($badge['required'] ?? 0) ?> formation(s)<?php endif; ?></span>
+                    <?php endif; ?>
+                    <?php if (empty($badge['secret'])): ?>
+                        <a class="adm-btn adm-btn--sm" href="<?= e(route('admin/gamification', ['edit_badge' => $badge['key']])) ?>#atelier-badges">Modifier ce badge</a>
                     <?php endif; ?>
                 </div>
             </article>
@@ -293,8 +318,9 @@
 
 
 
-<script src="app/Views/assets/admin/gamification-studio.js?v=3" defer></script>
+</div>
+<script src="app/Views/assets/admin/gamification-studio.js?v=5" defer></script>
 
 <script src="app/Views/assets/admin/shop-theme.js?v=2" defer></script>
 
-<script src="app/Views/assets/admin/badge-custom-colors.js?v=1" defer></script>
+<script src="app/Views/assets/admin/badge-custom-colors.js?v=3" defer></script>

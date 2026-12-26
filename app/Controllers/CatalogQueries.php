@@ -135,7 +135,7 @@ trait CatalogQueries
     private function rewardBadgeCatalog(): array
     {
         $custom = $this->db->query('SELECT badge_key AS `key`, name, description, icon, rarity, criteria_type, criteria_value FROM reward_custom_badges ORDER BY created_at DESC')->fetchAll();
-        return array_merge(\CareerPulse\RewardsCatalog::BADGES, $custom);
+        return \CareerPulse\RewardsCatalog::mergeBadges($custom);
     }
 
     /** Attribue les badges personnalisés dont les critères sont atteints. */

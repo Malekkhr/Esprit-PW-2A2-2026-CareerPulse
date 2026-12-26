@@ -29,7 +29,7 @@ abstract class Controller
                 $earnedKeys = array_fill_keys(array_map('strval', $stmt->fetchAll(\PDO::FETCH_COLUMN)), true);
                 $custom = \CareerPulse\Database::getConnexion()->query('SELECT badge_key AS `key`, name, description, icon, rarity FROM reward_custom_badges')->fetchAll();
                 $data['navEarnedBadges'] = array_values(array_filter(
-                    array_merge(\CareerPulse\RewardsCatalog::BADGES, $custom),
+                    \CareerPulse\RewardsCatalog::mergeBadges($custom),
                     static fn(array $badge): bool => isset($earnedKeys[$badge['key']])
                 ));
             } catch (\PDOException $e) {
