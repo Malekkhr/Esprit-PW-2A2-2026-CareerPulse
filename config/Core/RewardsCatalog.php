@@ -30,6 +30,23 @@ final class RewardsCatalog
         ['key' => 'secret_shop_pass', 'name' => 'Le Secret doré', 'description' => 'Une lueur dorée se cache dans le parcours. Si elle te choisit, les prix de la boutique disparaissent pendant sept jours.', 'icon' => '../shop/free-shop-token.png', 'rarity' => 'mythic', 'secret' => true],
     ];
 
+    /** Les réglages enregistrés remplacent les valeurs du catalogue en gardant la clé du badge. */
+    public static function mergeBadges(array $savedBadges): array
+    {
+        $badges = [];
+        foreach (self::BADGES as $badge) {
+            $badges[$badge['key']] = $badge;
+        }
+        foreach ($savedBadges as $badge) {
+            $key = $badge['key'];
+            if (!empty($badges[$key]['secret'])) {
+                continue;
+            }
+            $badges[$key] = array_merge($badges[$key] ?? [], $badge);
+        }
+        return array_values($badges);
+    }
+
     /** Cosmétiques achetables avec les points gagnés dans les formations. */
     public const SHOP_ITEMS = [
         ['key' => 'avatar-fox', 'type' => 'avatar', 'name' => 'Renard étoilé', 'description' => 'Un compagnon curieux pour ton profil.', 'points' => 120, 'rarity' => 'bronze', 'asset' => 'app/Views/assets/front/img/shop/avatar-fox.svg'],

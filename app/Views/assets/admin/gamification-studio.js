@@ -2,11 +2,44 @@
 document.querySelectorAll('.gs-badge-form').forEach(setupGamificationBadgeForm);
 
 function setupGamificationBadgeForm(form) {
+    const nameInput = form.elements.badge_name;
+    const nameError = form.querySelector('#gm-badge-name-error');
     const criteria = form.querySelector('[name="criteria_type"]');
     const threshold = form.querySelector('[name="criteria_value"]');
     const previewImage = form.querySelector('.gs-badge-preview');
     const previewName = form.querySelector('.gs-preview-name');
     const previewRarity = form.querySelector('.gs-preview-rarity');
+
+    function getBadgeNameError() {
+        const name = nameInput.value.trim();
+        const length = Array.from(name).length;
+        if (length < 3 || length > 80) {
+            return 'Le nom doit contenir entre 3 et 80 caractères.';
+        }
+        if (!/^[\p{L}\p{N}](?:[\p{L}\p{N}\p{M} '’&-]*[\p{L}\p{N}\p{M}])?$/u.test(name)) {
+            return 'Utilise des lettres, chiffres, espaces, tirets, apostrophes ou &. Commence et termine par une lettre ou un chiffre.';
+        }
+        if (!/\p{L}/u.test(name) || (name.match(/[\p{L}\p{N}]/gu) || []).length < 2) {
+            return 'Ajoute un nom complet avec au moins 2 lettres ou chiffres et au moins une lettre.';
+        }
+        if (/(\p{L})\1{3}|(\p{L}{2,4})\2{2}/iu.test(name)) {
+            return 'Évite les lettres ou groupes de lettres répétés comme ghghgh ou aaaa.';
+        }
+        return '';
+    }
+
+    function validateBadgeName(showMessage) {
+        const error = getBadgeNameError();
+        nameInput.setCustomValidity(error);
+        if (showMessage) {
+            nameError.textContent = error;
+        }
+    }
+
+    nameInput.addEventListener('input', () => validateBadgeName(true));
+    nameInput.addEventListener('blur', () => validateBadgeName(true));
+    nameInput.addEventListener('invalid', () => validateBadgeName(true));
+    validateBadgeName(false);
 
     function updateCriteriaField() {
         const isManualBadge = criteria.value === 'manual';
@@ -18,7 +51,9 @@ function setupGamificationBadgeForm(form) {
         const symbol = form.querySelector('[name="badge_symbol"]:checked')?.value;
         const color = form.querySelector('[name="badge_color"]:checked')?.value;
 
-        if (symbol && color) {
+        if (form.elements.keep_icon?.checked && previewImage.dataset.originalSrc) {
+            previewImage.src = previewImage.dataset.originalSrc;
+        } else if (symbol && color) {
             previewImage.src = `app/Views/assets/front/img/badges/badge-studio-${symbol}-${color}.svg`;
         }
 
@@ -29,8 +64,15 @@ function setupGamificationBadgeForm(form) {
     }
 
     criteria.addEventListener('change', updateCriteriaField);
-    form.addEventListener('input', updateBadgePreview);
-    form.addEventListener('change', updateBadgePreview);
+    function onBadgeChange(event) {
+        if (['badge_symbol', 'badge_color', 'custom_colors', 'badge_main', 'badge_accent'].includes(event.target.name)
+            && form.elements.keep_icon) {
+            form.elements.keep_icon.checked = false;
+        }
+        updateBadgePreview();
+    }
+    form.addEventListener('input', onBadgeChange);
+    form.addEventListener('change', onBadgeChange);
 
     updateCriteriaField();
     updateBadgePreview();

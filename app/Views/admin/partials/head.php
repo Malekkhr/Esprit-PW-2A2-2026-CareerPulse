@@ -15,3 +15,6 @@
 <link rel="stylesheet" href="app/Views/assets/admin/shop-redesign.css?v=1">
 
 <link rel="stylesheet" href="app/Views/assets/admin/badge-custom-colors.css?v=1">
+<?php if (($currentPage ?? '') === 'admin/gamification'): ?>
+<link rel="stylesheet" href="app/Views/assets/admin/gamification-admin.css?v=1">
+<?php endif; ?>

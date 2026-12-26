@@ -1,0 +1,196 @@
+/* Présentation de la gamification dans le back-office. */
+.cp-gamification-admin {
+    --admin-surface: #fff;
+    --admin-soft: #f9fafb;
+    --admin-border: #e4e7ec;
+    --admin-text: #1d2939;
+    --admin-muted: #667085;
+    --admin-accent: #1f3d2b;
+    --admin-accent-soft: #edf4ee;
+}
+
+.dark .cp-gamification-admin {
+    --admin-surface: #1d2939;
+    --admin-soft: #263449;
+    --admin-border: #344054;
+    --admin-text: #f2f4f7;
+    --admin-muted: #b5c0cf;
+    --admin-accent: #86b69a;
+    --admin-accent-soft: #293e34;
+}
+
+.cp-gamification-admin .gs-hero {
+    padding: 22px;
+    margin-bottom: 24px;
+    border: 1px solid var(--admin-border);
+    border-radius: 16px;
+    background: var(--admin-surface);
+    box-shadow: none;
+    color: var(--admin-text);
+}
+
+.cp-gamification-admin .gs-hero::before,
+.cp-gamification-admin .gs-hero::after,
+.cp-gamification-admin .gs-hero-orbit {
+    display: none;
+}
+
+.cp-gamification-admin .gs-hero-copy {
+    max-width: none;
+}
+
+.cp-gamification-admin .gs-hero h1 {
+    margin: 0 0 6px;
+    color: var(--admin-text);
+    font-size: clamp(24px, 3vw, 30px);
+    font-weight: 750;
+    letter-spacing: -.025em;
+    line-height: 1.2;
+}
+
+.cp-gamification-admin .gs-kicker,
+.cp-gamification-admin .gs-hero .gs-kicker {
+    color: var(--admin-accent);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .1em;
+}
+
+.cp-gamification-admin .gs-hero-copy > p:last-child,
+.cp-gamification-admin .gs-section-title p:last-child,
+.cp-gamification-admin .gx-insights-head p:last-child,
+.cp-gamification-admin .gs-form-footer {
+    color: var(--admin-muted);
+}
+
+.cp-gamification-admin .gs-nav {
+    margin-top: 16px;
+    gap: 8px;
+}
+
+.cp-gamification-admin .gs-nav a,
+.cp-gamification-admin .gs-tag {
+    border: 1px solid var(--admin-border);
+    border-radius: 9px;
+    background: var(--admin-soft);
+    color: var(--admin-accent);
+    box-shadow: none;
+    backdrop-filter: none;
+}
+
+.cp-gamification-admin .gs-nav a:hover {
+    background: var(--admin-accent-soft);
+}
+
+.cp-gamification-admin .gm-metric,
+.cp-gamification-admin .gs-workshop,
+.cp-gamification-admin .cp-shop-admin,
+.cp-gamification-admin .gm-badge-art,
+.cp-gamification-admin .gx-insights {
+    background: var(--admin-surface) !important;
+    border: 1px solid var(--admin-border) !important;
+    border-radius: 16px !important;
+    box-shadow: none !important;
+}
+
+.cp-gamification-admin .gx-admin-metrics .gm-metric::after {
+    display: none;
+}
+
+.cp-gamification-admin .gx-admin-metrics .gm-metric:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.cp-gamification-admin .gm-metric-icon,
+.cp-gamification-admin .cp-shop-admin-icon {
+    background: var(--admin-accent-soft);
+    color: var(--admin-accent);
+    box-shadow: none;
+}
+
+.cp-gamification-admin .gs-section-title h2,
+.cp-gamification-admin .gx-insights-head h2,
+.cp-gamification-admin .gs-field legend,
+.cp-gamification-admin .gs-form-grid label,
+.cp-gamification-admin .gx-level-bar {
+    color: var(--admin-text);
+}
+
+.cp-gamification-admin .gs-preview {
+    background: var(--admin-soft);
+    border: 1px solid var(--admin-border);
+    border-radius: 14px;
+    color: var(--admin-text);
+}
+
+.cp-gamification-admin .gs-preview-halo {
+    background: none;
+}
+
+.cp-gamification-admin .gs-preview-caption,
+.cp-gamification-admin .gs-preview-rarity {
+    color: var(--admin-muted);
+    background: transparent;
+}
+
+.cp-gamification-admin .gs-symbol > span,
+.cp-gamification-admin .gs-color > span {
+    background: var(--admin-surface);
+    border-color: var(--admin-border);
+    color: var(--admin-text);
+    border-radius: 10px;
+}
+
+.cp-gamification-admin .gs-symbol input:checked + span,
+.cp-gamification-admin .gs-color input:checked + span {
+    background: var(--admin-accent-soft);
+    border-color: var(--admin-accent);
+    color: var(--admin-accent);
+    box-shadow: none;
+}
+
+.cp-gamification-admin .gs-symbol:hover > span,
+.cp-gamification-admin .gs-color:hover > span {
+    transform: none;
+}
+
+.cp-gamification-admin .gs-primary {
+    border: 1px solid #1f3d2b;
+    border-radius: 10px;
+    background: #1f3d2b;
+    color: #fff;
+    box-shadow: none;
+    font-weight: 700;
+    padding: 10px 16px;
+}
+
+.cp-gamification-admin .gs-primary:hover {
+    background: #0f2a1d;
+}
+
+.cp-gamification-admin .cp-shop-editor,
+.cp-gamification-admin .st-preview-stage {
+    background: var(--admin-soft);
+    border-color: var(--admin-border);
+    border-radius: 14px;
+}
+
+.cp-gamification-admin .cp-shop-editor summary,
+.cp-gamification-admin .gx-insights-total {
+    color: var(--admin-accent);
+}
+
+.cp-gamification-admin .gx-insights-total,
+.cp-gamification-admin .gx-level-bar > div {
+    background: var(--admin-accent-soft);
+}
+
+.cp-gamification-admin .gx-level-bar i {
+    background: var(--admin-accent);
+}
+
+.cp-gamification-admin :is(.gs-nav a, .gs-primary):focus-visible {
+    outline: 2px solid var(--admin-accent);
+    outline-offset: 3px;
+}

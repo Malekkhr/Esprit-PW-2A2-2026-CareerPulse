@@ -136,8 +136,8 @@ final class CourseController extends DatabaseController
                         'already' => ['error', 'Cette formation est déjà validée et ses points ont été attribués.'],
                         'not_enrolled' => ['error', 'Inscris-toi à cette formation avant d’envoyer une preuve.'],
                         'not_accepted' => ['error', 'Ton inscription doit d’abord être acceptée par l’admin avant d’envoyer une preuve.'],
-                        'missing_file' => ['error', 'Ajoute une preuve de fin de formation (PDF, JPG ou PNG).'],
-                        'invalid_file' => ['error', 'Le fichier doit être un PDF, JPG ou PNG de 5 Mo maximum.'],
+                        'missing_file' => ['error', 'Ajoute une attestation de fin de formation au format PDF.'],
+                        'invalid_file' => ['error', 'L’attestation doit être un PDF de 5 Mo maximum, conforme au modèle.'],
                     ];
                     [$kind, $message] = $messages[$result] ?? ['error', 'La preuve n’a pas pu être envoyée. Réessaie.'];
                     flash($kind, $message);
@@ -230,7 +230,7 @@ final class CourseController extends DatabaseController
         }
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
         $mimeType = (string) $finfo->file((string) $file['tmp_name']);
-        if (!in_array($mimeType, ['application/pdf', 'image/jpeg', 'image/png'], true)) {
+        if ($mimeType !== 'application/pdf') {
             return 'invalid_file';
         }
         $proofData = file_get_contents((string) $file['tmp_name']);

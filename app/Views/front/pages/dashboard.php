@@ -231,8 +231,8 @@
             </div>
         </section>
 
-        <section class="cp-panel cp-dashboard-courses">
-            <div class="cp-side-head"><h2>Mes formations inscrites</h2><span class="cp-status-label"><?= count($enrolledCourses) ?></span></div>
+        <section class="cp-panel cp-dashboard-courses" id="mes-attestations">
+            <div class="cp-side-head"><h2>Mes formations et attestations</h2><span class="cp-status-label"><?= count($enrolledCourses) ?></span></div>
             <?php if (empty($enrolledCourses)): ?>
                 <p class="cp-muted">Vous n’êtes inscrit à aucune formation pour le moment.</p>
                 <a href="<?= e(route('courses')) ?>" class="cp-btn cp-btn--primary cp-btn--sm">Parcourir le catalogue</a>
@@ -255,8 +255,9 @@
                                     <?= csrf_input() ?>
                                     <input type="hidden" name="action" value="complete">
                                     <input type="hidden" name="course_id" value="<?= $courseId ?>">
-                                    <label class="cp-proof-upload">Joindre la preuve (PDF, JPG, PNG)<input type="file" name="completion_proof" accept="application/pdf,image/jpeg,image/png" required></label>
-                                    <button type="submit" class="cp-btn cp-btn--outline cp-btn--sm">Envoyer à l’admin</button>
+                                    <label class="cp-proof-upload">Joindre mon attestation de fin de formation<input type="file" name="completion_proof" accept="application/pdf,.pdf" required><small>PDF · 5 Mo maximum · même présentation que le modèle</small></label>
+                                    <small><a href="app/Views/assets/front/documents/certificat-modele.pdf" target="_blank" rel="noopener">Voir le modèle de certificat</a> · Seuls le nom, la formation et la note peuvent varier.</small>
+                                    <button type="submit" class="cp-btn cp-btn--outline cp-btn--sm">Envoyer l’attestation à l’admin</button>
                                 </form>
                             <?php else: ?>
                                 <span class="cp-type-tag">Inscrit</span>
@@ -264,7 +265,7 @@
                         </li>
                     <?php endforeach; ?>
                 </ul>
-                <p class="cp-game-hint">Envoie une preuve de fin de formation. L’admin la vérifie avant d’attribuer les 100 points et un badge. Chaque formation ne rapporte des points qu’une seule fois.</p>
+                <p class="cp-game-hint">L’administrateur reçoit ton attestation dans la gamification. Il peut la valider avec un badge ou la refuser avec un motif. Une validation rapporte 100 points une seule fois par formation.</p>
             <?php endif; ?>
         </section>
 

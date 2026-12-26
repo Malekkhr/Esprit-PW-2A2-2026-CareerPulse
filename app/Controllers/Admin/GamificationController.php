@@ -18,7 +18,19 @@ final class GamificationController extends AdminController
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && $this->postIsValid()) {
             $this->handlePostAction();
+            if (($_POST['action'] ?? '') === 'update_badge' && !empty($_POST['badge_key'])) {
+                redirect_to('admin/gamification', ['edit_badge' => (string) $_POST['badge_key']]);
+            }
             redirect_to('admin/gamification');
+        }
+
+        $editBadge = null;
+        $editKey = (string) ($_GET['edit_badge'] ?? '');
+        if ($editKey !== '') {
+            $candidate = $this->findBadge($editKey);
+            if ($candidate !== null && empty($candidate['secret'])) {
+                $editBadge = $candidate;
+            }
         }
 
         $pending = $this->db->query(
@@ -136,6 +148,7 @@ final class GamificationController extends AdminController
             'activity' => $activity,
             'badgeActivity' => $badgeActivity,
             'badges' => $this->rewardBadgeCatalog(),
+            'editBadge' => $editBadge,
             'rarities' => RewardsCatalog::RARITIES,
             'shopTheme' => \CareerPulse\Controllers\ShopTheme::current($this->db),
             'shopCatalog' => \CareerPulse\Controllers\RewardShopCatalog::all($this->db, true),
@@ -162,6 +175,9 @@ final class GamificationController extends AdminController
                 break;
             case 'create_badge':
                 $this->createBadge();
+                break;
+            case 'update_badge':
+                $this->createBadge(true);
                 break;
             case 'remove_badge':
                 $this->removeBadge();
@@ -231,21 +247,26 @@ final class GamificationController extends AdminController
         $badge = $this->findBadge($badgeKey);
         if ($submissionId < 1 || !in_array($decision, ['approve', 'reject'], true) || mb_strlen($note) > 250
             || ($decision === 'reject' && $note === '')
-            || ($decision === 'approve' && $badge === null)) {
-            flash('error', 'Choisis un badge pour valider, ou indique le motif du refus.');
+            || ($decision === 'approve' && ($badge === null || ($_POST['model_confirmed'] ?? '') !== '1'))) {
+            flash('error', 'Pour valider, choisis un badge et confirme la conformité au modèle. Pour refuser, indique un motif.');
             return;
         }
 
         try {
             $this->db->beginTransaction();
             $stmt = $this->db->prepare(
-                'SELECT id, user_id, course_id, status FROM course_completion_submissions WHERE id = :id FOR UPDATE'
+                'SELECT id, user_id, course_id, status, mime_type FROM course_completion_submissions WHERE id = :id FOR UPDATE'
             );
             $stmt->execute(['id' => $submissionId]);
             $submission = $stmt->fetch();
             if (!$submission || $submission['status'] !== 'pending') {
                 $this->db->rollBack();
                 flash('error', 'Cette preuve a déjà été traitée ou n’existe plus.');
+                return;
+            }
+            if ($decision === 'approve' && $submission['mime_type'] !== 'application/pdf') {
+                $this->db->rollBack();
+                flash('error', 'Seule une attestation PDF conforme au modèle peut être validée.');
                 return;
             }
 
@@ -613,8 +634,16 @@ final class GamificationController extends AdminController
         return true;
     }
 
-    private function createBadge(): void
+    private function createBadge(bool $editing = false): void
     {
+        $existingBadge = null;
+        if ($editing) {
+            $existingBadge = $this->findBadge((string) ($_POST['badge_key'] ?? ''));
+            if ($existingBadge === null || !empty($existingBadge['secret'])) {
+                flash('error', 'Badge introuvable ou non modifiable.');
+                return;
+            }
+        }
         $name = trim((string) ($_POST['badge_name'] ?? ''));
         $description = trim((string) ($_POST['badge_description'] ?? ''));
         $symbol = (string) ($_POST['badge_symbol'] ?? '');
@@ -631,14 +660,36 @@ final class GamificationController extends AdminController
             $accentColor = (string) ($_POST['badge_accent'] ?? '');
             $icon = BadgeStudio::customIcon($symbol, $mainColor, $accentColor) ?? '';
         }
+        $keepIcon = $editing && isset($_POST['keep_icon']);
+        if ($keepIcon) {
+            $icon = $existingBadge['icon'];
+        }
 
-        if (!$this->isAllowedBadgeName($name)) {
-            flash('error', 'Le nom du badge contient des caractères non autorisés. Utilise des lettres, des chiffres, des espaces, des tirets, des apostrophes ou &.');
+        $nameError = $this->badgeNameError($name);
+        if ($nameError !== null) {
+            flash('error', $nameError);
             return;
         }
 
-        if (!$this->isValidBadge($name, $description, $icon, $rarity, $criteriaType, $criteriaValue)) {
+        if (!$this->isValidBadge($name, $description, $icon, $rarity, $criteriaType, $criteriaValue, $keepIcon)) {
             flash('error', 'Complète le nom, la description et les critères du badge.');
+            return;
+        }
+
+        if ($editing) {
+            $update = $this->db->prepare(
+                'INSERT INTO reward_custom_badges
+                    (badge_key, name, description, icon, rarity, criteria_type, criteria_value)
+                 VALUES (:key, :name, :description, :icon, :rarity, :type, :value)
+                 ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description),
+                    icon = VALUES(icon), rarity = VALUES(rarity), criteria_type = VALUES(criteria_type),
+                    criteria_value = VALUES(criteria_value)'
+            );
+            $update->execute([
+                'key' => $existingBadge['key'], 'name' => $name, 'description' => $description,
+                'icon' => $icon, 'rarity' => $rarity, 'type' => $criteriaType, 'value' => $criteriaValue,
+            ]);
+            flash('success', 'Badge modifié. Les attributions existantes sont conservées.');
             return;
         }
 
@@ -660,10 +711,22 @@ final class GamificationController extends AdminController
         flash('success', 'Badge créé et ajouté à la collection.');
     }
 
-    private function isAllowedBadgeName(string $name): bool
+    private function badgeNameError(string $name): ?string
     {
-        $pattern = '/^[\p{L}\p{N}][\p{L}\p{N}\p{M} \x{0027}\x{2019}&-]*$/u';
-        return preg_match($pattern, $name) === 1;
+        if (mb_strlen($name) < 3 || mb_strlen($name) > 80) {
+            return 'Le nom doit contenir entre 3 et 80 caractères.';
+        }
+        $pattern = '/^[\p{L}\p{N}](?:[\p{L}\p{N}\p{M} \x{0027}\x{2019}&-]*[\p{L}\p{N}\p{M}])?$/uD';
+        if (preg_match($pattern, $name) !== 1) {
+            return 'Utilise des lettres, chiffres, espaces, tirets, apostrophes ou &. Commence et termine par une lettre ou un chiffre.';
+        }
+        if (!preg_match('/\p{L}/u', $name) || preg_match_all('/[\p{L}\p{N}]/u', $name) < 2) {
+            return 'Ajoute un nom complet avec au moins 2 lettres ou chiffres et au moins une lettre.';
+        }
+        if (preg_match('/(\p{L})\1{3}|(\p{L}{2,4})\2{2}/iu', $name)) {
+            return 'Évite les lettres ou groupes de lettres répétés comme ghghgh ou aaaa.';
+        }
+        return null;
     }
 
     private function isValidBadge(
@@ -672,7 +735,8 @@ final class GamificationController extends AdminController
         string $icon,
         string $rarity,
         string $criteriaType,
-        int|false $criteriaValue
+        int|false $criteriaValue,
+        bool $keepIcon = false
     ): bool {
         if (mb_strlen($name) < 3 || mb_strlen($name) > 80) {
             return false;
@@ -680,7 +744,7 @@ final class GamificationController extends AdminController
         if (mb_strlen($description) < 8 || mb_strlen($description) > 180) {
             return false;
         }
-        if (!$this->isKnownBadgeIcon($icon)) {
+        if (!$keepIcon && !$this->isKnownBadgeIcon($icon)) {
             return false;
         }
         if (!in_array($rarity, ['bronze', 'silver', 'gold', 'legendary'], true)) {
